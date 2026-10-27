@@ -1,6 +1,7 @@
 import {getAuthUser} from './db.js';
 import {categories,feedUrl,publicUrl,readSmallJson,checkFeed,isRssHubFeed} from './plaza.js';
 import {categoryValue,languageValue} from './plaza-metadata.js';
+import {normalizeFeedLanguage} from '../../limitrss/plaza/feed-languages.js';
 
 import {isPlazaAdmin} from './plaza-access.js';
 export const managerJson=(data,status=200)=>Response.json(data,{status,headers:{'Cache-Control':'no-store','Vary':'Authorization'}});
@@ -40,7 +41,7 @@ export function listManaged(context){return managerRequest(context,async({reques
  const clause=where.length?' WHERE '+where.join(' AND '):'';
  const total=await env.DB.prepare(`SELECT COUNT(*) AS total ${source}${clause}`).bind(...args).first();
  const rows=await env.DB.prepare(`SELECT ${fields} ${source}${clause} ORDER BY f.created_at DESC,f.id LIMIT 30 OFFSET ?`).bind(...args,(page-1)*30).all();
- return managerJson({feeds:rows.results,total:total.total,page,pageSize:30,user:{email:user.email}});
+ return managerJson({feeds:rows.results.map(row=>({...row,language:normalizeFeedLanguage(row.language)})),total:total.total,page,pageSize:30,user:{email:user.email}});
 });}
 export function listAudit(context){return managerRequest(context,async({request,env})=>{
  const query=new URL(request.url).searchParams;const page=Math.max(1,Math.min(10000,parseInt(query.get('page'))||1));

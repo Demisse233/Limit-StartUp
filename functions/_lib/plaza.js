@@ -1,5 +1,6 @@
 import {XMLParser, XMLValidator} from 'fast-xml-parser';
 import {classifyEvidence, classificationVersion} from './plaza-classification.js';
+import {normalizeFeedLanguage} from '../../limitrss/plaza/feed-languages.js';
 export {classify} from './plaza-classification.js';
 export const schema = `
 CREATE TABLE IF NOT EXISTS plaza_feed_controls (
@@ -122,8 +123,7 @@ export function parseFeed(xml, url = '') {
  const title=text(feed.title).trim().slice(0,200);
  if(!title)throw new Error('invalid_feed');
  const declared=text(feed.language) || feed['@_xml:lang'] || value.rss?.['@_xml:lang'];
- const language=typeof declared==='string' && /^[a-z]{2,3}(?:[-_][a-z0-9]{2,8})*$/i.test(declared.trim())
-  ? declared.trim().replaceAll('_','-').toLowerCase() : null;
+ const language=normalizeFeedLanguage(declared);
  const items=feed.item ?? feed.entry ?? value['rdf:RDF']?.item ?? [];
  const entries=(Array.isArray(items)?items:[items]).slice(0,8).map(item=>[text(item.title),text(item.description ?? item.summary ?? item.content ?? item['content:encoded'])].join(' ').slice(0,4000));
  const classification=classifyEvidence(title,text(feed.description ?? feed.subtitle),url,entries);
@@ -163,7 +163,7 @@ export function respond(data,status=200) {
 }
 export function publicFeed(row) {
  const rsshub=isRssHubFeed(row.url);
- return {sharer:row.sharer_id?{nickname:row.sharer_nickname?.trim()||'LimitRSS',avatarUrl:row.sharer_avatar?`/api/limitrss/plaza/${row.id}/avatar`:null}:null,sourceType:rsshub?'rsshub':'rss',id:row.id,title:row.title,url:row.url,icon:row.icon,category:row.category,status:rsshub?'unknown':row.status,checkedAt:rsshub?null:row.checked_at,latencyMs:rsshub?null:row.latency,language:row.language??null,copyCount:row.copy_count??0,importCount:row.import_count??0,popularity:(row.copy_count??0)+(row.import_count??0),createdAt:row.created_at};
+ return {sharer:row.sharer_id?{nickname:row.sharer_nickname?.trim()||'LimitRSS',avatarUrl:row.sharer_avatar?`/api/limitrss/plaza/${row.id}/avatar`:null}:null,sourceType:rsshub?'rsshub':'rss',id:row.id,title:row.title,url:row.url,icon:row.icon,category:row.category,status:rsshub?'unknown':row.status,checkedAt:rsshub?null:row.checked_at,latencyMs:rsshub?null:row.latency,language:normalizeFeedLanguage(row.language),copyCount:row.copy_count??0,importCount:row.import_count??0,popularity:(row.copy_count??0)+(row.import_count??0),createdAt:row.created_at};
 }
 export async function quota(request,env,kind,maxMinute,maxDay) {
  const ip=request.headers.get('CF-Connecting-IP') || 'local';

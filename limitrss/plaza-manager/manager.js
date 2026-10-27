@@ -1,4 +1,4 @@
-import {feedLanguages,feedLanguageName} from '../plaza/feed-languages.js?v=20261013-language-fix';
+import {feedLanguages,feedLanguageName,normalizeFeedLanguage} from '../plaza/feed-languages.js?v=20261027-share-test';
 const strings=globalThis.LimitRSSPlazaI18n.managerCopy;
 const categories=['technology','development','news','gaming','culture','life','other'];
 const $=id=>document.getElementById(id);let language='zh';try{language=localStorage.getItem('limitrss-language')||localStorage.getItem('plaza-language')||(navigator.language.startsWith('zh')?'zh':'en');}catch{}
@@ -68,7 +68,7 @@ async function load(){const generation=++requestGeneration;busy=true;render();tr
  if(page>1&&!records.length){page--;busy=false;return load();}
  }catch(error){if(generation!==requestGeneration)return;if(error.message==='forbidden')setAccess(false);notice(error.message);}finally{if(generation===requestGeneration){busy=false;render();}}
 }
-function edit(record){editing=record;const form=$('edit-form');for(const key of ['title','url','icon','category','language'])form.elements[key].value=record[key]??'';if($('edit-language').selectedIndex<0)$('edit-language').value='__choose__';$('edit-message').textContent='';$('editor').showModal();}
+function edit(record){editing=record;const form=$('edit-form');for(const key of ['title','url','icon','category','language'])form.elements[key].value=key==='language'?normalizeFeedLanguage(record.language)??'':record[key]??'';if($('edit-language').selectedIndex<0)$('edit-language').value='__choose__';$('edit-message').textContent='';$('editor').showModal();}
 function confirmAction(record,action){confirming={record,action};$('confirm-message').textContent='';renderConfirmation();$('confirm').showModal();}
 function renderConfirmation(){const {record,action}=confirming;$('confirm-title').textContent=t('confirmHeading',t(action));$('confirm-description').textContent=`${record.title} — ${t(action==='delete'?'deletedHint':action==='hide'?'hiddenHint':action==='restore'?'restoreHint':'showHint')}`;}
 async function mutate(record,action,patch={}){await api(`/api/limitrss/plaza-manager/${record.id}`,{method:'PATCH',body:JSON.stringify({revision:record.revision,action,...patch})});notice('saved');await load();}

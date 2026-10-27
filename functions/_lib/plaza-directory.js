@@ -1,5 +1,19 @@
 import {respond,publicFeed,categories} from './plaza.js';
+import {normalizeFeedLanguage,feedLanguageCodes} from '../../limitrss/plaza/feed-languages.js';
 const statuses=['healthy','degraded','failed','unknown'];
+const rawLanguage="lower(replace(language,'_','-'))";
+const baseLanguage=`CASE WHEN instr(${rawLanguage},'-')>0 THEN substr(${rawLanguage},1,instr(${rawLanguage},'-')-1) ELSE ${rawLanguage} END`;
+// Apply the same language families to historical rows without rewriting data.
+const canonicalLanguage=`CASE
+ WHEN language IS NULL OR language='' THEN NULL
+ WHEN ${rawLanguage}='zh' OR ${rawLanguage} LIKE 'zh-%' THEN CASE
+  WHEN '-'||${rawLanguage}||'-' LIKE '%-hant-%' THEN 'zh-hant'
+  WHEN '-'||${rawLanguage}||'-' LIKE '%-hans-%' THEN 'zh-hans'
+  WHEN '-'||${rawLanguage}||'-' LIKE '%-tw-%' OR '-'||${rawLanguage}||'-' LIKE '%-hk-%' OR '-'||${rawLanguage}||'-' LIKE '%-mo-%' THEN 'zh-hant'
+  ELSE 'zh-hans' END
+ WHEN (${baseLanguage}) IN (${feedLanguageCodes.filter(code=>!code.startsWith('zh-')).map(code=>`'${code}'`).join(',')}) THEN (${baseLanguage})
+ ELSE 'und' END`;
+
 export async function listPlazaFeeds({request,env}) {
  const started=Date.now();
  try {
@@ -12,8 +26,8 @@ export async function listPlazaFeeds({request,env}) {
   if(categories.includes(category)){where.push('category=?');args.push(category);}
   if(statuses.includes(status)){where.push("(CASE WHEN lower(url) LIKE 'rsshub://%' THEN 'unknown' ELSE status END)=?");args.push(status);}
   if(language==='unknown')where.push('(language IS NULL OR language=\'\')');
-  else if(language && /^[a-z]{2,3}(?:-[a-z0-9]{2,8})*$/i.test(language)){
-   where.push('(lower(language)=? OR lower(language) LIKE ?)');args.push(language.toLowerCase(),language.toLowerCase()+'-%');
+  else if(language && /^[a-z]{2,3}(?:[-_][a-z0-9]{2,8})*$/i.test(language)){
+   where.push(`(${canonicalLanguage})=?`);args.push(normalizeFeedLanguage(language));
   }
   const source='(SELECT f.*,u.id AS sharer_id,u.nickname AS sharer_nickname,(u.avatar_b64 IS NOT NULL) AS sharer_avatar,s.language,COALESCE(s.copy_count,0) AS copy_count,COALESCE(s.import_count,0) AS import_count FROM plaza_feeds f LEFT JOIN plaza_feed_stats s ON s.feed_id=f.id LEFT JOIN plaza_contributions p ON p.feed_id=f.id LEFT JOIN users u ON u.id=p.user_id)';
   const clause=where.join(' AND ');
@@ -24,7 +38,7 @@ export async function listPlazaFeeds({request,env}) {
   const rows=await env.DB.prepare(`SELECT * FROM ${source} WHERE ${clause} ORDER BY ${sorts[sort]} LIMIT ? OFFSET ?`).bind(...args,pageSize,(page-1)*pageSize).all();
   const languages=await env.DB.prepare('SELECT DISTINCT lower(s.language) AS language FROM plaza_feeds f JOIN plaza_feed_stats s ON s.feed_id=f.id WHERE f.published=1 AND NOT EXISTS (SELECT 1 FROM plaza_feed_controls c WHERE c.feed_id=f.id AND (c.hidden=1 OR c.deleted_at IS NOT NULL)) AND s.language IS NOT NULL ORDER BY language').all();
   console.log(JSON.stringify({module:'plaza',event:'directory_loaded',page,count:rows.results.length,durationMs:Date.now()-started}));
-  return respond({schemaVersion:1,total:total.total,page,pageSize,sort,filters:{categories,statuses,languages:languages.results.map(row=>row.language)},feeds:rows.results.map(publicFeed)});
+  return respond({schemaVersion:1,total:total.total,page,pageSize,sort,filters:{categories,statuses,languages:[...new Set(languages.results.map(row=>normalizeFeedLanguage(row.language)).filter(Boolean))]},feeds:rows.results.map(publicFeed)});
  }catch(error){
   console.log(JSON.stringify({module:'plaza',event:'directory_failed',errorType:error?.name,durationMs:Date.now()-started}));
   return respond({error:'unavailable'},503);

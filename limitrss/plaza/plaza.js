@@ -1,7 +1,7 @@
 import {pageNumbers} from './pagination.js';
-import {setupShare} from './share.js';
+import {setupShare} from './share.js?v=20261027-share-test';
 import {diagnose} from './diagnostics.js';
-import {feedLanguageName} from './feed-languages.js?v=20261013-language-fix';
+import {feedLanguageName} from './feed-languages.js?v=20261027-share-test';
 import {setFeedIcon} from './feed-icon.js';
 try { document.documentElement.dataset.theme = localStorage.getItem('limitrss-theme') || 'auto'; } catch {}
 const copy=globalThis.LimitRSSPlazaI18n.copy;

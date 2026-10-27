@@ -42,9 +42,9 @@ test('anonymous upload, deduplication, pending visibility, checks and recovery u
  }finally{await proxy.dispose();}
 });
 
-test('RSS and Atom expose declared language without guessing',()=>{
- assert.equal(parseFeed('<rss><channel><title>News</title><language>zh-CN</language></channel></rss>').language,'zh-cn');
- assert.equal(parseFeed('<feed xml:lang="en-US"><title>News</title></feed>').language,'en-us');
+test('RSS and Atom expose declared language normalized to supported options without guessing',()=>{
+ assert.equal(parseFeed('<rss><channel><title>News</title><language>zh-CN</language></channel></rss>').language,'zh-hans');
+ assert.equal(parseFeed('<feed xml:lang="en-US"><title>News</title></feed>').language,'en');
  assert.equal(parseFeed('<rss><channel><title>News</title></channel></rss>').language,null);
 });
 test('interaction counters are atomic, public-only and sort before pagination with newest ties',async()=>{

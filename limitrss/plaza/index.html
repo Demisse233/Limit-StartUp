@@ -9,7 +9,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Tilt+Neon&display=swap" rel="stylesheet">
   <link rel="icon" href="../assets/favicon.png">
   <link rel="stylesheet" href="../styles.css?v=20261008-language">
-  <link rel="stylesheet" href="style.css?v=20261026-three-stats">
+  <link rel="stylesheet" href="style.css?v=20261027-share-test">
 </head>
 <body>
   <header class="nav glass plaza-nav">
@@ -77,8 +77,10 @@
  <p class="account-dialog-hint" data-t="shareHint">仅分享适合公开访问的订阅源，检测通过后公开展示。</p>
  <div class="share-tabs" role="tablist" data-label="shareMethod"><button id="rss-tab" type="button" role="tab" aria-selected="true" aria-controls="rss-panel" data-t="rssLink">RSS 链接</button><button id="opml-tab" type="button" role="tab" aria-selected="false" aria-controls="opml-panel" tabindex="-1" data-t="opmlImport">导入 OPML</button></div>
  <form id="share-form"><div id="rss-panel" role="tabpanel" aria-labelledby="rss-tab"><label for="share-url" data-t="rssLink">RSS 链接</label><input id="share-url" type="url" maxlength="2048" placeholder="https://example.com/feed.xml" required></div><div id="opml-panel" role="tabpanel" aria-labelledby="opml-tab" hidden><label for="share-file" data-t="opmlFile">选择 OPML 文件</label><input id="share-file" type="file" accept=".opml,.xml,text/xml,application/xml"><p class="account-dialog-hint" data-t="opmlHint">最多 100 个订阅源，文件不超过 1 MB。</p></div>
+ <div class="share-metadata"><div><label for="share-category" data-t="category">分类</label><select id="share-category"></select></div><div><label for="share-language" data-t="feedLanguage">语言</label><select id="share-language"></select></div></div>
+ <p class="account-dialog-hint" data-t="shareMetadataHint">手动选择的分类与语言会保留；导入 OPML 后可在测试结果中逐条调整。</p>
  <p id="share-message" class="account-dialog-message" role="status" aria-live="polite"></p><ol id="share-results" class="share-results"></ol>
- <p class="account-dialog-hint" data-t="publicProfile">分享后将公开展示你的头像与昵称。</p><div class="account-dialog-actions"><button id="export-diagnostics" type="button" data-t="exportDiagnostics" hidden>导出诊断</button><button id="share-submit" type="submit" class="account-primary-button" data-t="shareSubmit">检测并分享</button></div></form>
+ <p class="account-dialog-hint" data-t="publicProfile">分享后将公开展示你的头像与昵称。</p><div class="account-dialog-actions"><button id="export-diagnostics" type="button" data-t="exportDiagnostics" hidden>导出诊断</button><button id="share-test" type="button" data-t="testFeeds">测试订阅源</button><button id="share-submit" type="submit" class="account-primary-button" data-t="shareSubmit" disabled>分享</button></div></form>
 </dialog>
 <dialog id="profile-dialog" class="plaza-account-dialog" aria-labelledby="profile-dialog-title">
  <div class="account-dialog-heading"><h2 id="profile-dialog-title" data-account-t="settings">账号设置</h2><button type="button" data-account-close="profile-dialog" data-account-label="close">×</button></div>
@@ -104,10 +106,10 @@
  </form>
 </dialog>
   <script src="../nav-controls.js?v=20261008-language" defer></script>
-  <script src="localization.js?v=20261026-my-shares" defer></script>
+  <script src="localization.js?v=20261027-share-test" defer></script>
   <script src="community-uptime.js?v=20261026-blue-days" defer></script>
   <script src="health-tooltip.js?v=20261026-local-preview" defer></script>
   <script src="account-nav.js?v=20261026-my-shares" type="module"></script>
-  <script src="plaza.js?v=20261026-static-language" type="module"></script>
+  <script src="plaza.js?v=20261027-share-test" type="module"></script>
 </body>
 </html>
