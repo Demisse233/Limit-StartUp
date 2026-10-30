@@ -3,7 +3,7 @@ const strings=globalThis.LimitRSSPlazaI18n.managerCopy;
 const categories=['technology','development','news','gaming','culture','life','other'];
 const $=id=>document.getElementById(id);let language='zh';try{language=localStorage.getItem('limitrss-language')||localStorage.getItem('plaza-language')||(navigator.language.startsWith('zh')?'zh':'en');}catch{}
 let token;try{token=localStorage.getItem('ls_auth_token');}catch{}
-let view='feeds',page=1,total=0,records=[],editing=null,confirming=null,requestGeneration=0,busy=false,noticeKey='';
+let view='feeds',page=1,total=0,records=[],editing=null,confirming=null,confirmBusy=false,requestGeneration=0,busy=false,noticeKey='';
 const checking=new Set();
 const t=(key,...args)=>typeof strings[language][key]==='function'?strings[language][key](...args):strings[language][key]??strings[language].unavailable;
 function notice(key){noticeKey=key;$('message').textContent=key?t(key):'';}
@@ -69,11 +69,11 @@ async function load(){const generation=++requestGeneration;busy=true;render();tr
  }catch(error){if(generation!==requestGeneration)return;if(error.message==='forbidden')setAccess(false);notice(error.message);}finally{if(generation===requestGeneration){busy=false;render();}}
 }
 function edit(record){editing=record;const form=$('edit-form');for(const key of ['title','url','icon','category','language'])form.elements[key].value=key==='language'?normalizeFeedLanguage(record.language)??'':record[key]??'';if($('edit-language').selectedIndex<0)$('edit-language').value='__choose__';$('edit-message').textContent='';$('editor').showModal();}
-function confirmAction(record,action){confirming={record,action};$('confirm-message').textContent='';renderConfirmation();$('confirm').showModal();}
-function renderConfirmation(){const {record,action}=confirming;$('confirm-title').textContent=t('confirmHeading',t(action));$('confirm-description').textContent=`${record.title} — ${t(action==='delete'?'deletedHint':action==='hide'?'hiddenHint':action==='restore'?'restoreHint':'showHint')}`;}
+function confirmAction(record,action){if(confirmBusy)return;confirming={record,action};$('confirm-message').textContent='';renderConfirmation();$('confirm').showModal();$('confirm').querySelector('[data-close]').focus();}
+function renderConfirmation(){const {record,action}=confirming;$('confirm-action').textContent=t(action==='delete'?'confirmDelete':'confirm');$('confirm-action').classList.toggle('danger-confirm',action==='delete');$('confirm-title').textContent=t('confirmHeading',t(action));$('confirm-description').textContent=`${record.title} — ${t(action==='delete'?'deletedHint':action==='hide'?'hiddenHint':action==='restore'?'restoreHint':'showHint')}`;}
 async function mutate(record,action,patch={}){await api(`/api/limitrss/plaza-manager/${record.id}`,{method:'PATCH',body:JSON.stringify({revision:record.revision,action,...patch})});notice('saved');await load();}
 $('edit-form').addEventListener('submit',async event=>{event.preventDefault();const button=event.submitter;button.disabled=true;button.textContent=t('saveBusy');$('edit-message').textContent='';try{if($('edit-language').selectedIndex<0 || $('edit-language').value==='__choose__')throw Error('invalid_language');const values=Object.fromEntries(new FormData(event.target));values.language=values.language.trim()||null;await mutate(editing,'edit',values);$('editor').close();}catch(error){$('edit-message').textContent=t(error.message);}finally{button.disabled=false;button.textContent=t('save');}});
-$('confirm-action').addEventListener('click',async()=>{const button=$('confirm-action');button.disabled=true;try{await mutate(confirming.record,confirming.action);$('confirm').close();}catch(error){$('confirm-message').textContent=t(error.message);}finally{button.disabled=false;}});
+$('confirm-action').addEventListener('click',async()=>{if(confirmBusy||!confirming||!$('confirm').open)return;confirmBusy=true;const button=$('confirm-action');button.disabled=true;$('confirm').querySelector('[data-close]').disabled=true;try{await mutate(confirming.record,confirming.action);$('confirm').close();}catch(error){$('confirm-message').textContent=t(error.message);}finally{confirmBusy=false;button.disabled=false;$('confirm').querySelector('[data-close]').disabled=false;}});
 function auditDetails(record){$('audit-content').replaceChildren();let before={},after={};try{before=JSON.parse(record.before_json);after=JSON.parse(record.after_json);}catch{}
  for(const [key,label]of [['title','title'],['url','address'],['icon','icon'],['category','category'],['language','language'],['hidden','visibility'],['deleted_at','delete']]){
   if((before[key]??null)===(after[key]??null))continue;const div=document.createElement('div');div.className='diff-field';const name=document.createElement('strong');name.textContent=t(label);const from=document.createElement('div');from.className='diff-before';const to=document.createElement('div');to.className='diff-after';
@@ -90,3 +90,5 @@ $('login-form').addEventListener('submit',async event=>{event.preventDefault();c
 $('logout').addEventListener('click',async()=>{try{await api('/api/auth/logout',{method:'POST'});}catch{}session(null);records=[];total=0;requestGeneration++;setAccess(false);notice('');});
 document.addEventListener('limitrss-language-change',e=>{language=e.detail==='en'?'en':'zh';translate();});
 translate();if(token){$('login-panel').hidden=true;load();}else setAccess(false);
+
+$('confirm').addEventListener('cancel',e=>{if(confirmBusy)e.preventDefault();});$('confirm').addEventListener('close',()=>{if(!confirmBusy)confirming=null;});

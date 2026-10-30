@@ -5,7 +5,8 @@
 ## 可编辑版本
 
 - 分层 HTML / CSS 源文件：`scripts/platform-device-composition.html`
-- iPhone：`limitrss/assets/platforms/framed-iphone.png`
+- iPhone duo（当前展示）：`limitrss/assets/platforms/framed-iphone-duo.png`
+- iPhone（保留的原始素材）：`limitrss/assets/platforms/framed-iphone.png`
 - Android 手机：`limitrss/assets/platforms/framed-android.png`
 - 华为三折叠：`limitrss/assets/platforms/framed-fold.png`
 - iPad：`limitrss/assets/platforms/framed-ipad.png`
@@ -33,3 +34,19 @@
 5. 如输出尺寸变化，同步官网图片元素的 `width` / `height` 属性。
 
 官网 CSS 中 `.device-composition` 的负上边距只用于压缩合成图片顶部留白，不改变图内设备位置。源文件为开发维护素材，不需要在官网上添加编辑入口。
+
+## iPhone duo（2026-10-29）
+
+当前素材为用户提供的透明底 PNG（4256 × 3047），原文件直接保留。机身可见边界为 `(6, 4)` 至 `(4251, 3042)`，展示宽高比为 4245:3038；仅通过图片定位隐藏透明留白，无额外圆角裁切。Duo 高度为场景的 23.85%，低于 Android 与华为三折叠的 31.8%（约为两者高度的 75%）；三者底边对齐。Duo 左侧定位约 18.0623%，与 Android 保留约 19.46 px 间隔，与 Android 到华为三折叠的间隔一致（1180 × 860 场景）。
+
+## Android 手机（2026-10-29）
+
+当前素材为用户提供的 Samsung Galaxy S24 Ultra 透明 PNG，原始尺寸 1245 × 2359，机身可见边界为 `(109, 131)` 至 `(1136, 2228)`，展示宽高比 1027:2097。源文件仅通过图片定位隐藏透明留白，保留原图内容；高度仍为场景的 31.8%，左侧定位 44%，底边与其他前排设备对齐。
+
+## MacBook（2026-10-29）
+
+使用用户提供的 3944 × 2564 透明图，可见边界为 `(70, 245)` 至 `(3873, 2541)`。保持原设备容器位置、尺寸和层级，按机身自然比例等比容纳并居中、底边对齐，不拉伸或裁切新机身。
+
+## 华为三折叠（2026-10-29）
+
+使用用户提供的 2020 × 2020 透明 PNG，机身实体边界为 `(199, 431)` 至 `(1821, 1589)`（排除外围淡阴影），展示宽高比 1622:1158。仅隐藏透明留白，保留原图内容；高度仍为场景的 31.8%，左侧定位 57%，底边与其他前排设备对齐，和 Android 的间距不变。

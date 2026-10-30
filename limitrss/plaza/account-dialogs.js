@@ -1,3 +1,5 @@
+import {diagnose} from './diagnostics.js';
+import {confirmAvatarRemoval,setupAccountDeletion} from './account-danger.js?v=20261030';
 import {authRequest,clearSession} from './session.js';
 const $=id=>document.getElementById(id);
 const copy=globalThis.LimitRSSPlazaI18n.accountCopy;
@@ -31,7 +33,7 @@ $('profile-form').addEventListener('submit',async event=>{
  try{if(pendingAvatar){await authRequest('/api/avatar',{method:'POST',body:JSON.stringify({dataUrl:pendingAvatar})});pendingAvatar='';currentUser.avatarUrl='/api/avatar';$('profile-avatar-file').value='';saved=true;changed();}if(nickname!==currentUser.nickname){await authRequest('/api/auth/nickname',{method:'PUT',body:JSON.stringify({nickname})});currentUser.nickname=nickname;changed();}notice('profile','saved',true);}
  catch(error){handleError('profile',error,saved?'partialSaved':'');}finally{lock('profile',false);}
 });
-$('profile-delete-avatar').addEventListener('click',async()=>{if(profileBusy)return;lock('profile',true);notice('profile','');try{if(currentUser.avatarUrl)await authRequest('/api/avatar',{method:'DELETE'});pendingAvatar='';currentUser.avatarUrl=null;$('profile-avatar-file').value='';previewAvatar();changed();notice('profile','avatarDeleted',true);}catch(error){handleError('profile',error);}finally{lock('profile',false);}});
+$('profile-delete-avatar').addEventListener('click',async()=>{if(profileBusy||!await confirmAvatarRemoval())return;lock('profile',true);notice('profile','');try{if(currentUser.avatarUrl)await authRequest('/api/avatar',{method:'DELETE'});pendingAvatar='';currentUser.avatarUrl=null;$('profile-avatar-file').value='';previewAvatar();changed();diagnose('avatar_removed',{status:'success'});notice('profile','avatarDeleted',true);}catch(error){diagnose('avatar_removed',{status:'failed',code:error.message});handleError('profile',error);}finally{lock('profile',false);}});
 async function initCaptcha(){
  try{if(!window.turnstile){if(!captchaPromise)captchaPromise=new Promise((resolve,reject)=>{const script=document.createElement('script');script.async=true;script.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';script.onload=resolve;script.onerror=()=>{script.remove();captchaPromise=null;reject(Error('captcha_failed'));};document.head.append(script);});await captchaPromise;}
  if(!$('password-dialog').open)return;
@@ -47,3 +49,5 @@ $('password-form').addEventListener('submit',async event=>{
  catch(error){handleError('password',error);}finally{captchaToken='';if(widget!==null)window.turnstile?.reset(widget);lock('password',false);if(passwordComplete)$('password-form').querySelectorAll('input').forEach(input=>input.disabled=true);}
 });
 document.addEventListener('limitrss-language-change',event=>{language=event.detail==='en'?'en':'zh';translate();});translate();
+
+setupAccountDeletion();

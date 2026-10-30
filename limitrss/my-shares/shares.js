@@ -19,7 +19,7 @@ function render(){
   const address=node('td'),url=node('span',feed.url,'url');url.title=feed.url;address.append(url);
   const status=node('td'),labels=node('div',undefined,'own-status');labels.append(node('span',t(feed.visibility)));if(feed.status!=='pending')labels.append(node('small',t(feed.status)));status.append(labels);
   const date=node('td',undefined,'own-date'),time=new Date(feed.sharedAt);date.textContent=Number.isNaN(time.getTime())?'—':new Intl.DateTimeFormat(language==='en'?'en':'zh-CN',{year:'numeric',month:'2-digit',day:'2-digit'}).format(time);
-  const action=node('td'),remove=node('button',t('delete'),'delete-share');remove.type='button';remove.setAttribute('aria-label',t('deleteNamed',feed.title));remove.onclick=()=>{selected=feed;deleteError='';renderDialog();$('share-delete-dialog').showModal();};action.append(remove);row.append(identity,address,status,date,action);return row;
+  const action=node('td'),remove=node('button',t('delete'),'delete-share');remove.type='button';remove.setAttribute('aria-label',t('deleteNamed',feed.title));remove.onclick=()=>{selected=feed;deleteError='';renderDialog();$('share-delete-dialog').showModal();$('share-delete-cancel').focus();};action.append(remove);row.append(identity,address,status,date,action);return row;
  }));
  const pages=Math.max(1,Math.ceil(total/pageSize));$('shares-previous').disabled=loading||listFailed||page<=1;$('shares-next').disabled=loading||listFailed||page>=pages;
  $('shares-range').textContent=loading||listFailed?'':t('pageRange',total?(page-1)*pageSize+1:0,Math.min(page*pageSize,total),total);
@@ -38,7 +38,7 @@ async function load(){
  }finally{if(current===generation){loading=false;render();}}
 }
 async function remove(){
- if(deleting||!selected)return;deleting=true;deleteError='';renderDialog();const feed=selected,token=readToken(),started=performance.now();diagnose('my_share_delete_started');
+ if(deleting||!selected||!$('share-delete-dialog').open)return;deleting=true;deleteError='';renderDialog();const feed=selected,token=readToken(),started=performance.now();diagnose('my_share_delete_started');
  try{await authRequest('/api/limitrss/my-shares/'+encodeURIComponent(feed.id),{method:'DELETE',body:JSON.stringify({revision:feed.revision})});if(token!==readToken())return;$('share-delete-dialog').close();selected=null;notice('deleted',true);diagnose('my_share_deleted',{durationMs:Math.round(performance.now()-started)});await load();}
  catch(error){const key=['conflict','not_found','unauthorized','rate_limited','network'].includes(error.message)?error.message:'unavailable';diagnose('my_share_delete_failed',{code:key,durationMs:Math.round(performance.now()-started)});
   if(key==='unauthorized'||!readToken()){signedOut(true);return;}
@@ -52,3 +52,5 @@ document.addEventListener('limitrss-language-change',event=>{language=event.deta
 document.addEventListener('plaza-account-session-ended',()=>signedOut(true));window.addEventListener('storage',event=>{if(event.key==='ls_auth_token'){selected=null;$('share-delete-dialog').close();page=1;load();}});
 window.addEventListener('pagehide',()=>{generation++;controller?.abort();});window.addEventListener('pageshow',event=>{if(event.persisted)load();});
 load();
+
+$('share-delete-dialog').addEventListener('close',()=>{if(!deleting){selected=null;deleteError='';}});

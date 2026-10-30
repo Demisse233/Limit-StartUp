@@ -29,7 +29,7 @@ export async function listPlazaFeeds({request,env}) {
   else if(language && /^[a-z]{2,3}(?:[-_][a-z0-9]{2,8})*$/i.test(language)){
    where.push(`(${canonicalLanguage})=?`);args.push(normalizeFeedLanguage(language));
   }
-  const source='(SELECT f.*,u.id AS sharer_id,u.nickname AS sharer_nickname,(u.avatar_b64 IS NOT NULL) AS sharer_avatar,s.language,COALESCE(s.copy_count,0) AS copy_count,COALESCE(s.import_count,0) AS import_count FROM plaza_feeds f LEFT JOIN plaza_feed_stats s ON s.feed_id=f.id LEFT JOIN plaza_contributions p ON p.feed_id=f.id LEFT JOIN users u ON u.id=p.user_id)';
+  const source=`(SELECT f.*,CASE WHEN p.user_id='' THEN 'deleted' ELSE u.id END AS sharer_id,CASE WHEN p.user_id='' THEN '用户已注销' ELSE u.nickname END AS sharer_nickname,(u.avatar_b64 IS NOT NULL) AS sharer_avatar,s.language,COALESCE(s.copy_count,0) AS copy_count,COALESCE(s.import_count,0) AS import_count FROM plaza_feeds f LEFT JOIN plaza_feed_stats s ON s.feed_id=f.id LEFT JOIN plaza_contributions p ON p.feed_id=f.id LEFT JOIN users u ON u.id=p.user_id)`;
   const clause=where.join(' AND ');
   const sorts={popularity:'(copy_count+import_count) DESC,created_at DESC,id ASC',newest:'created_at DESC,id ASC',name:'title COLLATE NOCASE ASC,created_at DESC,id ASC'};
   const sort=Object.hasOwn(sorts,query.get('sort'))?query.get('sort'):'popularity';

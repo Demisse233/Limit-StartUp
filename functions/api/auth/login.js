@@ -33,7 +33,7 @@ async function login(context) {
   const now = Date.now();
   await env.DB.prepare('UPDATE users SET last_login_at = ? WHERE id = ?').bind(now, user.id).run();
 
-  const userAll = await env.DB.prepare('SELECT nickname, avatar_b64, token_version FROM users WHERE id = ?').bind(user.id).first();
+  const userAll = await env.DB.prepare('SELECT nickname, avatar_b64, token_version, id AS uid FROM users WHERE id = ?').bind(user.id).first();
   const tv = (userAll && userAll.token_version) || 1;
   const token = await signJwt({ sub: user.id, email: user.email, tv }, env.JWT_SECRET);
   return json({
@@ -41,6 +41,7 @@ async function login(context) {
     token,
     user: {
       id: user.id,
+      uid: String(userAll.uid),
       email: user.email,
       nickname: userAll ? userAll.nickname : null,
       avatarUrl: userAll && userAll.avatar_b64 ? '/api/avatar' : null

@@ -5,7 +5,7 @@ class ShareError extends Error{constructor(code,status=400){super(code);this.sta
 async function ownerRequest(context,handler){
  const started=Date.now();
  try{
-  const user=await getAuthUser(context.request,context.env);
+  const user=await getAuthUser(context.request,context.env,'limitrss');
   if(!user||!await context.env.DB.prepare('SELECT id FROM users WHERE id=?').bind(user.id).first())throw new ShareError('unauthorized',401);
   const response=await handler({...context,user});
   console.log(JSON.stringify({module:'plaza_my_shares',event:'request_completed',method:context.request.method,status:response.status,durationMs:Date.now()-started}));return response;

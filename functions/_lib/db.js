@@ -20,6 +20,17 @@ CREATE TABLE IF NOT EXISTS users (
 
 CREATE INDEX IF NOT EXISTS idx_users_email ON users(email);
 
+CREATE TABLE IF NOT EXISTS account_id_sequence (
+ singleton INTEGER PRIMARY KEY CHECK(singleton=1),
+ last_id INTEGER NOT NULL CHECK(last_id>=10000 AND last_id<9007199254740991)
+);
+INSERT OR IGNORE INTO account_id_sequence(singleton,last_id) VALUES(1,10000);
+CREATE TABLE IF NOT EXISTS account_id_aliases (
+ legacy_id TEXT PRIMARY KEY,
+ user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE
+);
+
+
 -- 旧版本迁移:
 -- V4.0.3: ALTER TABLE users ADD COLUMN token_version INTEGER NOT NULL DEFAULT 1;
 -- V4.0.7: ALTER TABLE users ADD COLUMN nickname TEXT;
@@ -40,10 +51,15 @@ CREATE TABLE IF NOT EXISTS user_bookmarks (
 `;
 
 // 同步获取 JWT payload (从 request)
-export async function getAuthUser(request, env) {
+export async function getAuthUser(request, env, acceptedClient = null) {
   const auth = request.headers.get('authorization');
   if (!auth || !auth.startsWith('Bearer ')) return null;
   const token = auth.slice(7);
+  if(token.startsWith('lr_app_')) {
+    const {appSessionUser}=await import('./app-session.js');
+    const user = await appSessionUser(token,env);
+    return user && acceptedClient === user.clientId ? user : null;
+  }
   const { verifyJwt } = await import('./crypto.js');
   const payload = await verifyJwt(token, env.JWT_SECRET);
   if (!payload) return null;
@@ -52,12 +68,10 @@ export async function getAuthUser(request, env) {
     const bl = await env.DB.prepare('SELECT 1 FROM jwt_revocations WHERE jti = ?').bind(payload.jti).first();
     if (bl) return null;
   }
-  // 检查 token_version (改密 / 登出 +1 后旧 token 立即失效)
-  if (payload.tv) {
-    const row = await env.DB.prepare('SELECT token_version FROM users WHERE id = ?').bind(payload.sub).first();
-    if (!row || row.token_version !== payload.tv) return null;
-  }
-  return { id: payload.sub, email: payload.email, jti: payload.jti };
+  // Resolve legacy JWT subjects only during numeric-ID migration compatibility.
+  const row=await env.DB.prepare('SELECT id,email,token_version FROM users WHERE id=? OR id=(SELECT user_id FROM account_id_aliases WHERE legacy_id=?)').bind(payload.sub,payload.sub).first();
+  if(!row || (payload.tv && row.token_version !== payload.tv))return null;
+  return { id: row.id, email: row.email, jti: payload.jti };
 }
 
 // 解析 JSON body

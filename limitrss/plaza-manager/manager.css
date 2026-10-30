@@ -15,3 +15,5 @@ dialog{width:min(540px,calc(100vw - 32px));max-height:calc(100dvh - 40px);overfl
 .manager-table .row-actions,.manager-table .status-actions{display:flex;flex-direction:row;flex-wrap:nowrap;align-items:center;gap:10px;white-space:nowrap}
 .manager-filters input,.manager-filters select,.manager-filters button{box-sizing:border-box;height:44px;font-size:14px;line-height:20px}
 .manager-filters label>span{line-height:20px}
+
+#confirm-action.danger-confirm{background:#d92d38;border-color:#d92d38;color:white}

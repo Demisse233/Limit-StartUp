@@ -19,7 +19,7 @@ async function fixture(fn){
   for(const [id,email]of [['admin','eric_demisse@163.com'],['reader','reader@example.com']])await DB.prepare('INSERT INTO users (id,email,password_salt,password_hash,created_at,updated_at) VALUES (?,?,?,?,0,0)').bind(id,email,'unused','unused').run();
   const tokens={};for(const id of ['admin','reader'])tokens[id]=await signJwt({sub:id,email:id==='admin'?'eric_demisse@163.com':'reader@example.com',tv:1},env.JWT_SECRET);
   const req=(method='GET',body=null,identity='admin',query='')=>new Request('https://site/api/limitrss/plaza-manager'+query,{method,headers:identity?{Authorization:'Bearer '+tokens[identity]}:{},...(body?{body:JSON.stringify(body)}:{})});
-  const post=async feeds=>{const response=await upload({env,request:new Request('https://site/api/limitrss/plaza',{method:'POST',body:JSON.stringify({feeds})})});return response.json();};
+  const post=async feeds=>{const response=await upload({env,request:new Request('https://site/api/limitrss/plaza',{method:'POST',headers:{Authorization:'Bearer '+tokens.reader},body:JSON.stringify({feeds})})});return response.json();};
   const mutate=(id,body,identity='admin')=>mutateManaged({env,params:{id},request:req('PATCH',body,identity)});
   const publicList=async()=>{const response=await list({env,request:new Request('https://site/api/limitrss/plaza')});assert.equal(response.headers.get('Cache-Control'),'no-store');return response.json();};
   await fn({DB,env,tokens,req,post,mutate,publicList});

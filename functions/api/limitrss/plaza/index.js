@@ -1,8 +1,9 @@
+import {getAuthUser} from '../../../_lib/db.js';
 import {categoryValue,languageValue} from '../../../_lib/plaza-metadata.js';
 import {respond,publicUrl,feedUrl,publicFeed,isRssHubFeed,classify,quota,readSmallJson,categories} from '../../../_lib/plaza.js';
-export const onRequestOptions=()=>new Response(null,{status:204,headers:{'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'Content-Type','Access-Control-Allow-Methods':'GET, POST, OPTIONS'}});
+export const onRequestOptions=()=>new Response(null,{status:204,headers:{'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'Content-Type, Authorization','Access-Control-Allow-Methods':'GET, POST, OPTIONS'}});
 export {listPlazaFeeds as onRequestGet} from '../../../_lib/plaza-directory.js';
-export async function onRequestPost(context) { return uploadFeeds(context); }
+export async function onRequestPost(context) { const user=await getAuthUser(context.request,context.env,'limitrss');if(!user)return respond({error:'unauthorized'},401);return uploadFeeds(context,user.id); }
 export async function uploadFeeds({request,env},contributor=null,testResults=new Map()) {
  const started=Date.now();
  try {

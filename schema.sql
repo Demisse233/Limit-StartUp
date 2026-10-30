@@ -36,3 +36,14 @@ CREATE TABLE IF NOT EXISTS user_bookmarks (
   updated_at INTEGER NOT NULL,
   FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 );
+
+
+CREATE TABLE IF NOT EXISTS account_id_sequence (
+ singleton INTEGER PRIMARY KEY CHECK(singleton=1),
+ last_id INTEGER NOT NULL CHECK(last_id>=10000 AND last_id<9007199254740991)
+);
+INSERT OR IGNORE INTO account_id_sequence(singleton,last_id) VALUES(1,10000);
+CREATE TABLE IF NOT EXISTS account_id_aliases (
+ legacy_id TEXT PRIMARY KEY,
+ user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE
+);

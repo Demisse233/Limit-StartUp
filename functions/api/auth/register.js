@@ -1,13 +1,10 @@
+import {allocateAccountId} from '../../_lib/account-id.js';
+import {isValidNickname} from '../../_lib/account-nickname.js';
 // POST /api/auth/register
-import { hashPassword, genSalt, normalizeEmail, isValidPassword, genUuid, signJwt } from '../../_lib/crypto.js';
+import { hashPassword, genSalt, normalizeEmail, isValidPassword, signJwt } from '../../_lib/crypto.js';
 import { screenEmailFormat, checkEmailDomain, emailCheckMessage } from '../../_lib/email-validation.js';
 
-function isValidNickname(n) {
-  if (typeof n !== 'string') return false;
-  const t = n.trim();
-  if (t.length < 1 || t.length > 24) return false;
-  return t.length > 0;
-}
+
 import { readJson, json, err } from '../../_lib/db.js';
 import { verifyTurnstile, rateLimit, getClientIp } from '../../_lib/turnstile.js';
 
@@ -48,7 +45,7 @@ async function register(context) {
   console.log(JSON.stringify({module:'auth',event:'register_email_check',code:domainCheck.code||'ok',reason:domainCheck.reason,cache:domainCheck.cache,durationMs:domainCheck.durationMs}));
   if (!domainCheck.ok) return err(domainCheck.code, emailCheckMessage(domainCheck.code, request), domainCheck.code === 'email_check_unavailable' ? 503 : 400, env);
 
-  const id = genUuid();
+  const id = await allocateAccountId(env);
   const salt = genSalt();
   const passwordHash = await hashPassword(password, salt);
   const now = Date.now();
@@ -63,10 +60,10 @@ async function register(context) {
   }
 
   // 取用户当前 token_version (V4.0.5+ 用于改密 / 登出吊销旧 token)
-  const userRow = await env.DB.prepare('SELECT token_version FROM users WHERE id = ?').bind(id).first();
+  const userRow = await env.DB.prepare('SELECT token_version, id AS uid FROM users WHERE id = ?').bind(id).first();
   const tv = (userRow && userRow.token_version) || 1;
   const token = await signJwt({ sub: id, email, tv }, env.JWT_SECRET);
-  return json({ ok: true, token, user: { id, email, nickname, avatarUrl: null } }, 200, env);
+  return json({ ok: true, token, user: { id, uid: String(userRow.uid), email, nickname, avatarUrl: null } }, 200, env);
 }
 
 function corsHeaders(env) {

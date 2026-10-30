@@ -9,7 +9,7 @@ import { verifyTurnstile, rateLimit, getClientIp } from '../../_lib/turnstile.js
 async function onRequestPostImpl(context) {
   const { request, env } = context;
   if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: corsHeaders(env) });
-  const user = await getAuthUser(request, env);
+  const user = await getAuthUser(request, env, 'limitrss');
   if (!user) return err('unauthorized', '未登录', 401, env);
   const ip = getClientIp(request);
 
@@ -20,11 +20,11 @@ async function onRequestPostImpl(context) {
   const body = await readJson(request);
   if (!body) return err('invalid_body', '请求体必须是 JSON', 400, env);
   const { oldPassword, newPassword, turnstileToken } = body;
-  if (!oldPassword || !newPassword) return err('missing_fields', '缺少 oldPassword 或 newPassword', 400, env);
+  if (typeof oldPassword !== 'string' || typeof newPassword !== 'string' || !oldPassword || !newPassword || oldPassword.length > 128 || newPassword.length > 128) return err('missing_fields', '缺少 oldPassword 或 newPassword', 400, env);
   if (oldPassword === newPassword) return err('same_password', '新密码不能与旧密码相同', 400, env);
 
   // 2) Turnstile 验证
-  if (!await verifyTurnstile(turnstileToken || '', env, ip)) {
+  if (!user.appSession && !await verifyTurnstile(turnstileToken || '', env, ip)) {
     return err('captcha_required', '人机验证失败, 请刷新页面重试', 403, env);
   }
 

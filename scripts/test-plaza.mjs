@@ -3,7 +3,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {getPlatformProxy} from 'wrangler';
 import {schema, feedUrl, publicUrl, publicAddress, parseFeed, checkFeed, classify, quota} from '../functions/_lib/plaza.js';
-import {onRequestGet,onRequestPost} from '../functions/api/limitrss/plaza/index.js';
+import {onRequestGet,uploadFeeds as onRequestPost,onRequestPost as authenticatedUpload} from '../functions/api/limitrss/plaza/index.js';
 import {onRequestGet as detail} from '../functions/api/limitrss/plaza/[id].js';
 test('public URLs preserve feed query strings but reject private destinations and credentials',()=>{
  assert.equal(publicUrl('https://EXAMPLE.com/rss?category=game#x'),'https://example.com/rss?category=game');
@@ -198,3 +198,5 @@ test('historical RSSHub categories migrate in bounded batches without health fet
   await tick();assert.equal((await DB.prepare('SELECT category FROM plaza_feeds WHERE id=?').bind(id(1)).first()).category,'development');
  }finally{await proxy.dispose();}
 });
+
+test('legacy HTTP upload requires authentication',async()=>assert.equal((await authenticatedUpload({env:{},request:new Request('https://site/api/limitrss/plaza',{method:'POST'})})).status,401));

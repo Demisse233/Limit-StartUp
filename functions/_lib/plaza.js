@@ -163,7 +163,7 @@ export function respond(data,status=200) {
 }
 export function publicFeed(row) {
  const rsshub=isRssHubFeed(row.url);
- return {sharer:row.sharer_id?{nickname:row.sharer_nickname?.trim()||'LimitRSS',avatarUrl:row.sharer_avatar?`/api/limitrss/plaza/${row.id}/avatar`:null}:null,sourceType:rsshub?'rsshub':'rss',id:row.id,title:row.title,url:row.url,icon:row.icon,category:row.category,status:rsshub?'unknown':row.status,checkedAt:rsshub?null:row.checked_at,latencyMs:rsshub?null:row.latency,language:normalizeFeedLanguage(row.language),copyCount:row.copy_count??0,importCount:row.import_count??0,popularity:(row.copy_count??0)+(row.import_count??0),createdAt:row.created_at};
+ return {sharer:row.sharer_id?{deleted:row.sharer_id==='deleted',nickname:row.sharer_nickname?.trim()||'LimitRSS',avatarUrl:row.sharer_avatar?`/api/limitrss/plaza/${row.id}/avatar`:null}:null,sourceType:rsshub?'rsshub':'rss',id:row.id,title:row.title,url:row.url,icon:row.icon,category:row.category,status:rsshub?'unknown':row.status,checkedAt:rsshub?null:row.checked_at,latencyMs:rsshub?null:row.latency,language:normalizeFeedLanguage(row.language),copyCount:row.copy_count??0,importCount:row.import_count??0,popularity:(row.copy_count??0)+(row.import_count??0),createdAt:row.created_at};
 }
 export async function quota(request,env,kind,maxMinute,maxDay) {
  const ip=request.headers.get('CF-Connecting-IP') || 'local';

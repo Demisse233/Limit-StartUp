@@ -15,14 +15,17 @@ export async function onRequestGet(context) {
   if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: corsHeaders(env) });
 
   // GET 鉴权: 优先 Authorization header, 备选 ?token=xxx (用于浏览器 <img> / background-image 加载)
-  let user = await getAuthUser(request, env);
+  let user = await getAuthUser(request, env, 'limitrss');
   if (!user) {
     const url = new URL(request.url);
     const qToken = url.searchParams.get('token');
     if (qToken) {
-      const { verifyJwt } = await import('../../_lib/crypto.js');
-      const payload = await verifyJwt(qToken, env.JWT_SECRET);
-      if (payload && payload.sub) user = { id: payload.sub };
+      // Query tokens remain web-JWT-only; resolve canonical IDs and token version.
+      if (!qToken.startsWith('lr_app_')) {
+        const headers = new Headers(request.headers);
+        headers.set('Authorization', 'Bearer ' + qToken);
+        user = await getAuthUser(new Request(request.url, {headers}), env);
+      }
     }
   }
   if (!user) return err('unauthorized', '未登录', 401, env);
@@ -44,7 +47,7 @@ export async function onRequestGet(context) {
 async function onRequestPostImpl(context) {
   const { request, env } = context;
   if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: corsHeaders(env) });
-  const user = await getAuthUser(request, env);
+  const user = await getAuthUser(request, env, 'limitrss');
   if (!user) return err('unauthorized', '未登录', 401, env);
 
   let body;
@@ -67,7 +70,7 @@ async function onRequestPostImpl(context) {
 async function onRequestDeleteImpl(context) {
   const { request, env } = context;
   if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: corsHeaders(env) });
-  const user = await getAuthUser(request, env);
+  const user = await getAuthUser(request, env, 'limitrss');
   if (!user) return err('unauthorized', '未登录', 401, env);
 
   await env.DB.prepare('UPDATE users SET avatar_b64 = NULL, avatar_content_type = NULL, avatar_size = NULL, updated_at = ? WHERE id = ?')

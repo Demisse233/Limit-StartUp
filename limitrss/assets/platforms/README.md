@@ -4,13 +4,14 @@
 
 ## 保留的独立设备素材
 
-以下图片由用户于 2026-10-07 提供，保留原始尺寸与透明背景，供以后单独替换设备画面：
+以下图片由用户提供，保留原始尺寸与透明背景，供以后单独替换设备画面；原有素材提供于 2026-10-07，iPhone duo 于 2026-10-29 更新：
 
-- `framed-iphone.png`：iPhone，明日方舟文章阅读界面。
-- `framed-android.png`：Android 手机，深色 RSSHub 订阅源发现界面。
-- `framed-fold.png`：华为三折叠，深色订阅源管理界面。
+- `framed-iphone-duo.png`：用户于 2026-10-29 提供的透明底 iPhone duo PNG（4256 × 3047），当前官网展示使用，机身高度低于其余两款手机。
+- `framed-iphone.png`：保留的原 iPhone，明日方舟文章阅读界面。
+- `framed-android.png`：用户于 2026-10-29 提供的 Samsung Galaxy S24 Ultra 透明底素材（1245 × 2359），深色 LimitRSS Plaza 订阅源发现界面。
+- `framed-fold.png`：用户于 2026-10-29 提供的华为三折叠透明图（2020 × 2020），深色 AI 日报界面。
 - `framed-ipad.png`：iPad，横屏视频与文章阅读界面。
-- `framed-macbook.png`：MacBook，浅色三栏阅读界面（用户最后提供的笔记本图片）。
+- `framed-macbook.png`：用户于 2026-10-29 提供的 MacBook 透明图（3944 × 2564），英文 Kubernetes Blog 三栏阅读界面。
 
 Windows 显示器目前为源文件绘制的空白占位，没有使用其他平台截图。
 

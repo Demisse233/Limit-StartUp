@@ -1,0 +1,1 @@
+const script=document.createElement('script');script.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';script.onload=()=>turnstile.render('#challenge',{sitekey:'0x4AAAAAADnCSF3mvj9vqAEf',callback:token=>location.replace('/limitrss/app-captcha/complete#'+encodeURIComponent(token))});document.head.append(script);

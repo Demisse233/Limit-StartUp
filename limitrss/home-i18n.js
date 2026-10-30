@@ -1,4 +1,6 @@
 const homeTranslations = {
+  "LimitRSS 多设备展示：前排为 iPhone duo、Android 手机与华为三折叠，后方依次为 iPad、MacBook 和 Windows 显示器占位": "LimitRSS on multiple devices: iPhone duo, Android phone and Huawei tri-fold in front, with iPad, MacBook and a Windows monitor placeholder behind",
+  "六种设备上的 LimitRSS 界面展示": "LimitRSS interfaces across six devices",
   "LimitRSS · 用 AI 收敛信息噪音的跨端 RSS 阅读器": "LimitRSS · A cross-platform RSS reader with AI",
   "Intel 芯片": "Intel processor",
   "选择芯片": "Choose processor",
@@ -85,9 +87,9 @@ const homeTranslations = {
    const next = language === 'en' ? homeTranslations[original] : original;
    if (text !== next) node.textContent = node.textContent.replace(text, next);
   }
-  document.querySelectorAll('[aria-label]').forEach(node => {
-   const label=node.getAttribute('aria-label');const zh=homeTranslations[label]?label:reverse[label];
-   if(zh)node.setAttribute('aria-label',language==='en'?homeTranslations[zh]:zh);
+  document.querySelectorAll('[aria-label],[alt]').forEach(node => {
+   for(const attribute of ['aria-label','alt']){const label=node.getAttribute(attribute);const zh=homeTranslations[label]?label:reverse[label];
+    if(zh)node.setAttribute(attribute,language==='en'?homeTranslations[zh]:zh);}
   });
   window.updateNavLabels?.(language);
  }

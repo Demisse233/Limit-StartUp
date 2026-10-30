@@ -16,14 +16,14 @@ import {onRequest as shareRoute} from '../functions/api/limitrss/my-shares/[id].
 import {pageNumbers} from '../limitrss/plaza/pagination.js';
 async function fixture(fn){const proxy=await getPlatformProxy({configPath:'wrangler.toml',persist:false});try{const DB=proxy.env.DB,env={DB,JWT_SECRET:'test-community-secret-only'};for(const sql of (SCHEMA_SQL+schema).replace(/--[^\n]*/g,'').split(';').filter(s=>s.trim()))await DB.prepare(sql).run();const tokens={};for(const id of ['owner','reader']){await DB.prepare('INSERT INTO users (id,email,nickname,password_salt,password_hash,created_at,updated_at) VALUES (?,?,?,?,?,0,0)').bind(id,id==='owner'?'eric_demisse@163.com':'reader@example.com',id==='owner'?'Demisse':'Reader','unused','unused').run();tokens[id]=await signJwt({sub:id,tv:1},env.JWT_SECRET);}const req=(feeds,identity='reader')=>new Request('https://site/api/limitrss/plaza/share',{method:'POST',headers:identity?{Authorization:'Bearer '+tokens[identity]}:{},body:JSON.stringify({feeds,user_id:'owner'})});await fn({DB,env,tokens,req});}finally{await proxy.dispose();}}
 
-test('web sharing requires live auth, rejects spoofing and invalid feeds, keeps legacy uploads anonymous',()=>fixture(async({DB,env,req})=>{
+test('web sharing requires live auth, rejects spoofing and invalid feeds, rejects unauthenticated legacy uploads',()=>fixture(async({DB,env,req})=>{
  const feeds=[{url:'rsshub://github/trending',title:'Test'}];assert.equal((await share({env,request:req(feeds,null)})).status,401);
  let response=await share({env,request:req(feeds)});assert.equal(response.status,201);assert.equal((await response.json()).results[0].status,'created');
  assert.equal((await DB.prepare('SELECT user_id FROM plaza_contributions').first()).user_id,'reader');
  response=await share({env,request:req(feeds,'owner')});assert.equal((await response.json()).results[0].status,'duplicate');assert.equal((await DB.prepare('SELECT user_id FROM plaza_contributions').first()).user_id,'reader');
  response=await share({env,request:req([{url:'http://127.0.0.1/rss'},{url:'https://user:pass@example.com/rss'},{url:'https://example.com/rss?token=secret'}])});assert.deepEqual((await response.json()).results.map(row=>row.status),['rejected','rejected','rejected']);
  await DB.prepare("UPDATE users SET token_version=2 WHERE id='reader'").run();assert.equal((await share({env,request:req(feeds)})).status,401);
- response=await upload({env,request:new Request('https://site/api/limitrss/plaza',{method:'POST',body:JSON.stringify({feeds:[{url:'rsshub://legacy/test',title:'Legacy',user_id:'owner'}]})})});assert.equal(response.status,201);assert.equal((await DB.prepare('SELECT COUNT(*) AS n FROM plaza_contributions').first()).n,1);
+ response=await upload({env,request:new Request('https://site/api/limitrss/plaza',{method:'POST',body:JSON.stringify({feeds:[{url:'rsshub://legacy/test',title:'Legacy',user_id:'owner'}]})})});assert.equal(response.status,401);assert.equal((await DB.prepare('SELECT COUNT(*) AS n FROM plaza_contributions').first()).n,1);
 }));
 
 test('web URL resolution uses original RSS title, rejects invalid XML, and leaves ordinary feeds pending',()=>fixture(async({DB,env,req})=>{
