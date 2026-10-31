@@ -19,19 +19,28 @@ export function canonicalUrl(value){const url=new URL(value.trim());if(!['http:'
 export function setupShare({t,onShared}){
  const categories=['technology','development','news','gaming','culture','life','other'];
  let mode='rss',busy=false,operation='',rows=[],inputKey='',lastMessage='',lastCounts=null,generation=0,activeRequest;
+ let opening=false,verified=false,openFailed=false,openSequence=0,openRequest;
  const fields=['share-url','share-file','rss-tab','opml-tab','share-category','share-language','share-close'];
  const locale=()=>document.documentElement.lang.startsWith('en')?'en':'zh';
  const terminal=row=>['created','duplicate'].includes(row.status);
  const ready=row=>!terminal(row)&&row.receipt&&row.status!=='blocked';
- function options(select,kind,selected='auto',suggestion){
-  const choices=[['auto',suggestion?t('autoSuggested')(kind==='category'?t(suggestion):feedLanguageName(suggestion,locale())):t('autoDetect')],...(kind==='category'?categories.map(code=>[code,t(code)]):[['',t('unknownLanguage')],...feedLanguages.map(([code,zh,en])=>[code,locale()==='en'?en:zh])])];
+ function options(select,kind,selected='auto',suggestion,tested=false){
+  const choices=[['auto',suggestion?t('autoSuggested')(kind==='category'?t(suggestion):feedLanguageName(suggestion,locale())):t(tested?'autoNotDetected':'autoDetect')],...(kind==='category'?categories.map(code=>[code,t(code)]):[['',t('unknownLanguage')],...feedLanguages.map(([code,zh,en])=>[code,locale()==='en'?en:zh])])];
   select.replaceChildren(...choices.map(([value,text])=>{const option=document.createElement('option');option.value=value;option.textContent=text;return option;}));select.value=selected;
  }
  function reset(){rows=[];inputKey='';lastCounts=null;lastMessage='';render();}
  function setMode(value,focus=false){if(busy)return;if(mode!==value)reset();mode=value;for(const name of ['rss','opml']){const selected=mode===name;$(name+'-tab').setAttribute('aria-selected',String(selected));$(name+'-tab').tabIndex=selected?0:-1;$(name+'-panel').hidden=!selected;}$('share-url').required=mode==='rss';$('share-file').required=mode==='opml';$('share-url').disabled=busy||mode!=='rss';$('share-file').disabled=busy||mode!=='opml';if(focus)$(mode+'-tab').focus();}
  function metadata(row){return {...(row.categoryChoice!=='auto'?{category:row.categoryChoice}:{}),...(row.languageChoice!=='auto'?{language:row.languageChoice||null}:{})};}
  function render(){
-  for(const kind of ['category','language']){const select=$('share-'+kind);options(select,kind,select.selectedIndex<0?'auto':select.value,rows.length===1?rows[0][kind]:null);}
+  $('share-dialog').setAttribute('aria-busy',String(opening));
+  $('share-loading').hidden=!opening&&!openFailed;
+  $('share-loading').querySelector('.share-spinner').hidden=!opening;
+  $('share-loading-text').textContent=t(opening?'openingShare':'sessionFailed');
+  $('share-open-retry').hidden=!openFailed;
+  $('share-form').hidden=!verified;
+  $('share-dialog').querySelector('[role=tablist]').hidden=!verified;
+
+  for(const kind of ['category','language']){const select=$('share-'+kind);options(select,kind,select.selectedIndex<0?'auto':select.value,rows.length===1?rows[0][kind]:null,rows.length===1&&!!rows[0].testStatus);}
   const available=rows.filter(ready),needsTest=rows.some(row=>!terminal(row)&&row.status!=='blocked'&&!row.receipt);
   $('share-test').textContent=t(busy&&operation==='test'?'testing':rows.length?'testAgain':'testFeeds');$('share-test').disabled=busy;
   $('share-submit').textContent=t(busy&&operation==='share'?'sharing':available.some(row=>row.testStatus==='failed')?'forceShare':'shareSubmit');
@@ -41,10 +50,11 @@ export function setupShare({t,onShared}){
   $('share-results').replaceChildren(...rows.map((row,index)=>{
    const li=document.createElement('li');li.dataset.status=row.status;
    const title=document.createElement('div');title.className='share-result-title';title.textContent=`${row.title||row.url} — ${t(['passed','failed','unknown','blocked'].includes(row.status)?'test_'+row.status:row.status)}`;li.append(title);
+   if(row.testStatus&&!row.language&&!terminal(row)){const hint=document.createElement('p');hint.className='account-dialog-hint';hint.textContent=t(row.testStatus==='unknown'?'rsshubLanguageHint':'languageNotDetectedHint');li.append(hint);}
    if(row.code){const reason=document.createElement('p');reason.className='account-dialog-hint';reason.textContent=/^http_\d{3}$/.test(row.code)?t('testHttpError')(row.code.slice(5)):t(row.code==='test_expired'?'testExpired':blockedCodes.has(row.code)?'blockedHint':({invalid_feed:'testInvalidFeed',dns_error:'testDnsError',too_large:'testTooLarge',redirect_limit:'testRedirectLimit'}[row.code]||'testNetworkError'));li.append(reason);}
    if(rows.length>1&&!terminal(row)){
     const controls=document.createElement('div');controls.className='share-metadata';
-    for(const kind of ['category','language']){const label=document.createElement('label');label.textContent=t(kind==='language'?'feedLanguage':'category');const select=document.createElement('select');select.setAttribute('aria-label',t('rowMetadata')(index+1,t(kind==='language'?'feedLanguage':'category')));options(select,kind,row[kind+'Choice'],row[kind]);select.disabled=busy;select.onchange=()=>{row[kind+'Choice']=select.value;};label.append(select);controls.append(label);}li.append(controls);
+    for(const kind of ['category','language']){const label=document.createElement('label');label.textContent=t(kind==='language'?'feedLanguage':'category');const select=document.createElement('select');select.setAttribute('aria-label',t('rowMetadata')(index+1,t(kind==='language'?'feedLanguage':'category')));options(select,kind,row[kind+'Choice'],row[kind],!!row.testStatus);select.disabled=busy;select.onchange=()=>{row[kind+'Choice']=select.value;};label.append(select);controls.append(label);}li.append(controls);
    }
    return li;
   }));
@@ -52,7 +62,22 @@ export function setupShare({t,onShared}){
  }
  const blockedCodes=new Set(['invalid_url','private_url','unsafe_origin','invalid_category','invalid_language']);
  function login(){try{sessionStorage.setItem('plaza-share-pending','1');}catch{}location.href='../login/?next='+encodeURIComponent('/limitrss/plaza/');}
- async function open(){if(busy)return;if(!readToken()){login();return;}const current=generation;try{await authRequest('/api/auth/me');if(current!==generation||!readToken())return;$('share-dialog').showModal();}catch(error){if(error.message==='unauthorized'||!readToken())login();else{lastMessage='sessionFailed';$('share-dialog').showModal();render();}}}
+ async function open(){
+  if(busy||opening)return;if(!readToken()){login();return;}
+  const sequence=++openSequence,token=readToken(),started=performance.now();
+  opening=true;verified=false;openFailed=false;
+  if(!$('share-dialog').open)$('share-dialog').showModal();render();
+  openRequest=new AbortController();const timer=setTimeout(()=>openRequest?.abort(),12000);
+  diagnose('share_open_started');
+  try{await authRequest('/api/auth/me',{signal:openRequest.signal});
+   if(sequence!==openSequence||token!==readToken())return;verified=true;diagnose('share_open_ready',{durationMs:Math.round(performance.now()-started)});
+  }catch(error){if(sequence!==openSequence)return;
+   diagnose('share_open_failed',{code:error.message==='unauthorized'?'unauthorized':'unavailable',durationMs:Math.round(performance.now()-started)});
+   if(error.message==='unauthorized'||!readToken()){$('share-dialog').close();login();return;}openFailed=true;
+  }finally{clearTimeout(timer);if(sequence===openSequence){opening=false;openRequest=null;render();}}
+ }
+ $('share-open-retry').onclick=()=>void open();
+ $('share-dialog').addEventListener('close',()=>{openSequence++;openRequest?.abort();openRequest=null;opening=false;verified=false;openFailed=false;});
  $('contribute').onclick=open;$('share-close').onclick=()=>{if(!busy)$('share-dialog').close();};$('share-dialog').addEventListener('cancel',event=>{if(busy)event.preventDefault();});
  for(const name of ['rss','opml']){$(name+'-tab').onclick=()=>setMode(name);$(name+'-tab').onkeydown=event=>{if(['ArrowLeft','ArrowRight','Home','End'].includes(event.key)){event.preventDefault();setMode(event.key==='Home'?'rss':event.key==='End'?'opml':mode==='rss'?'opml':'rss',true);}};}
  for(const id of ['share-url','share-file'])$(id).addEventListener(id==='share-file'?'change':'input',()=>{if(!busy)reset();});
@@ -66,7 +91,7 @@ export function setupShare({t,onShared}){
   if(key!==inputKey){rows=feeds.map(feed=>({...feed,status:'waiting',categoryChoice:$('share-category').value,languageChoice:$('share-language').value}));inputKey=key;}
  }
  async function run(kind){
-  if(busy)return;const current=generation;operation=kind;lastCounts=null;lastMessage='';busy=true;fields.forEach(id=>$(id).disabled=true);const started=performance.now();activeRequest=new AbortController();
+  if(busy||!verified)return;const current=generation;operation=kind;lastCounts=null;lastMessage='';busy=true;fields.forEach(id=>$(id).disabled=true);const started=performance.now();activeRequest=new AbortController();
   try{
    await readInputs(current);if(current!==generation)return;
    if(kind==='share'&&rows.some(row=>!terminal(row)&&row.status!=='blocked'&&!row.receipt))throw Error('testFirst');

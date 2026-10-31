@@ -44,6 +44,20 @@ test('native account management shares web identity, verifies passwords and coun
  const entry=list.feeds[0];
  assert.equal((await deleteMyShare({...ctx('/api/limitrss/my-shares/'+entry.id,'DELETE',{revision:0},other),params:{id:entry.id}})).status,404);
  assert.equal((await deleteMyShare({...ctx('/api/limitrss/my-shares/'+entry.id,'DELETE',{revision:0}),params:{id:entry.id}})).status,200);
+ // Native clients request ten records; web clients retain the twenty-record default.
+ for(let n=0;n<23;n++){
+  const id=n.toString(16).padStart(32,'0');
+  await DB.prepare('INSERT INTO plaza_feeds(id,url,title,category,status,published,created_at) VALUES(?,?,?,?,?,?,?)').bind(id,'https://example.com/feed/'+n,'Batch '+n,'other','unknown',1,n).run();
+  await DB.prepare('INSERT INTO plaza_contributions(feed_id,user_id,created_at) VALUES(?,?,?)').bind(id,'10003',n).run();
+ }
+ const batches=[];
+ for(let page=1;page<=3;page++){
+  const batch=await (await listMyShares(ctx('/api/limitrss/my-shares?pageSize=10&page='+page))).json();
+  assert.equal(batch.pageSize,10);assert.equal(batch.total,23);assert.equal(batch.feeds.length,page===3?3:10);batches.push(...batch.feeds);
+ }
+ assert.equal(new Set(batches.map(f=>f.id)).size,23);
+ assert.equal((await (await listMyShares(ctx('/api/limitrss/my-shares'))).json()).feeds.length,20);
+ assert.equal((await (await listMyShares(ctx('/api/limitrss/my-shares?pageSize=999'))).json()).pageSize,20);
  // Other app capabilities cannot use the new native permissions.
  await DB.prepare("INSERT INTO account_app_memberships(user_id,app_id,created_at) VALUES('10003','limit-startup',0)").run();
  await DB.prepare("UPDATE app_sessions SET client_id='limit-startup' WHERE user_id='10003'").run();

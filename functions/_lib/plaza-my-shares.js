@@ -19,7 +19,7 @@ export function listMyShares(context){return ownerRequest(context,async({request
  if(state==='hidden')where.push('c.hidden=1');
  if(state==='public')where.push('f.published=1 AND COALESCE(c.hidden,0)=0');
  if(state==='pending')where.push('f.published=0 AND COALESCE(c.hidden,0)=0');
- const clause=where.join(' AND '),pageSize=20;
+ const clause=where.join(' AND '),pageSize=Math.max(1,Math.min(20,parseInt(query.get('pageSize'))||20));
  const count=await env.DB.prepare(`SELECT COUNT(*) AS total ${source} WHERE ${clause}`).bind(...args).first();
  const page=Math.min(Math.max(1,Math.min(10000,parseInt(query.get('page'))||1)),Math.max(1,Math.ceil(count.total/pageSize)));
  const rows=await env.DB.prepare(`SELECT f.id,f.title,f.url,f.icon,f.category,f.status,f.published,p.created_at AS shared_at,COALESCE(c.hidden,0) AS hidden,COALESCE(c.revision,0) AS revision ${source} WHERE ${clause} ORDER BY p.created_at DESC,f.id ASC LIMIT ? OFFSET ?`).bind(...args,pageSize,(page-1)*pageSize).all();

@@ -1,5 +1,6 @@
+import {buildImportLink} from './import-link.js?v=20261030-prefill';
 import {pageNumbers} from './pagination.js';
-import {setupShare} from './share.js?v=20261027-share-test';
+import {setupShare} from './share.js?v=20261031-performance';
 import {diagnose} from './diagnostics.js';
 import {feedLanguageName} from './feed-languages.js?v=20261027-share-test';
 import {setFeedIcon} from './feed-icon.js';
@@ -65,7 +66,7 @@ function render(feed) {
   }
  }
  const actionCell=element('td'),actions=element('div',undefined,'row-actions');
- const launch=element('a',t('import'),'action');launch.href=`limitrss://plaza/import?id=${encodeURIComponent(feed.id)}`;launch.onclick=()=>{$('summary').textContent=t('openHint');void recordInteraction(feed,'import',heat);};
+ const launch=element('a',t('import'),'action');launch.href=buildImportLink(feed);launch.onclick=()=>{$('summary').textContent=t('openHint');void recordInteraction(feed,'import',heat);};
  const clipboard=element('button',undefined,'address-icon copy-button');clipboard.type='button';clipboard.title=t('copy');clipboard.setAttribute('aria-label',t('copy'));
  clipboard.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg>';
  clipboard.onclick=async()=>{try{await navigator.clipboard.writeText(feed.url);void recordInteraction(feed,'copy',heat);clipboard.classList.add('is-copied');clipboard.title=t('copied');clipboard.setAttribute('aria-label',t('copied'));$('summary').textContent=t('copied');setTimeout(()=>{clipboard.classList.remove('is-copied');clipboard.title=t('copy');clipboard.setAttribute('aria-label',t('copy'));},2000);}catch{$('summary').textContent=t('copyFailed');}};

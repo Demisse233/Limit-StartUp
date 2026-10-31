@@ -1,3 +1,5 @@
+/* Same Tilt Neon font, served locally to avoid external font requests. */
+@font-face{font-family:"Tilt Neon";font-style:normal;font-weight:400;font-display:swap;src:url("./assets/fonts/tilt-neon-v12.ttf") format("truetype")}
 /* ===========================================================
  * LimitRSS 官网 · Liquid Glass 风格
  * 纯静态，无构建依赖

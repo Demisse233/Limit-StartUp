@@ -199,3 +199,5 @@ body { background: var(--bg); color: var(--text); }
 @media(max-width:600px){.share-metadata{grid-template-columns:1fr;gap:0}}
 
 .plaza-account-dialog .account-danger{color:#e5484d}.account-dialog-actions .account-delete-entry{margin-right:auto}.plaza-account-dialog .account-danger-primary{background:#d92d38;color:white;border-color:#d92d38}.account-danger-warning{line-height:1.65;color:var(--text-2)}.plaza-account-dialog select{width:100%;padding:12px;border:1px solid var(--border);border-radius:10px;background:var(--bg-elev);color:var(--text)}
+
+.share-loading{display:flex;align-items:center;justify-content:center;gap:12px;min-height:160px;flex-wrap:wrap}.share-loading[hidden],.share-spinner[hidden]{display:none}.share-spinner{width:24px;height:24px;border:3px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:share-spin .8s linear infinite}@keyframes share-spin{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){.share-spinner{animation-duration:2s}}
