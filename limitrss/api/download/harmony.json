@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-10-11T14:59:55.069Z",
+  "generatedAt": "2026-10-30T15:31:56.653Z",
   "product": "LimitRSS",
   "platform": "harmony",
   "label": "HarmonyOS",
@@ -9,7 +9,7 @@
   "fileName": null,
   "url": null,
   "upToDateWithLatest": false,
-  "latestVersion": "0.5.0",
+  "latestVersion": "0.7.0",
   "releasePage": null,
   "changelog": "https://www.demisse.cn/limitrss/changelog",
   "downloads": "https://www.demisse.cn/limitrss/"

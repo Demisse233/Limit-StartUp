@@ -43,8 +43,144 @@
              data-changelog-src="./notes/changelog.md"
              data-changelog-fallback="./data/changelog.json">
           <!-- changelog:start -->
-          <!-- V0.5.0 -->
+          <!-- V0.7.0 -->
           <article class="changelog-entry glass reveal">
+            <header class="changelog-head">
+              <h2 class="changelog-version">V0.7.0</h2>
+              <span class="changelog-date">2026 年 10 月 29 日</span>
+            </header>
+
+            <!-- 通用更新 -->
+            <div class="changelog-platform">
+              <div class="platform-badge platform-badge--general">
+                <img src="./assets/logo-general.svg" alt="" />
+                <span>通用更新</span>
+              </div>
+              <ul class="changelog-changes">
+                <li><strong class="kind-new">新增</strong> 新增 Limit 账号登录功能</li>
+                <li><strong class="kind-new">新增</strong> 新增特别关心订阅源通知显示订阅源图标功能（部分系统不支持）</li>
+                <li><strong class="kind-fix">修复</strong> 修复了数据库报错问题</li>
+                <li><strong class="kind-fix">修复</strong> 修复已经超出清理时间的文章可能还会再次显示的问题</li>
+              </ul>
+            </div>
+
+            <!-- iOS -->
+            <div class="changelog-platform">
+              <div class="platform-badge platform-badge--ios">
+                <img src="./assets/logo-ios.png" alt="" />
+                <span>iOS</span>
+              </div>
+              <ul class="changelog-changes">
+                <li><strong class="kind-new">新增</strong> 新增适配 iPhone Duo，增加了专门设计的折叠屏布局</li>
+                <li><strong class="kind-change">优化</strong> 优化了视频组件在阅读页中的显示效果</li>
+                <li><strong class="kind-change">优化</strong> 优化了视频播放时在灵动岛和锁屏界面的正在播放控件中显示的信息</li>
+              </ul>
+            </div>
+
+            <!-- Android -->
+            <div class="changelog-platform">
+              <div class="platform-badge platform-badge--android">
+                <img src="./assets/logo-android.png" alt="" />
+                <span>Android</span>
+              </div>
+              <ul class="changelog-changes">
+                <li><strong class="kind-fix">修复</strong> 修复弹窗动画不一致问题</li>
+              </ul>
+            </div>
+          </article>
+
+          <!-- V0.6.0 -->
+          <article class="changelog-entry glass reveal" style="--rd:0.08s">
+            <header class="changelog-head">
+              <h2 class="changelog-version">V0.6.0</h2>
+              <span class="changelog-date">2026 年 10 月 23 日</span>
+            </header>
+
+            <!-- 通用更新 -->
+            <div class="changelog-platform">
+              <div class="platform-badge platform-badge--general">
+                <img src="./assets/logo-general.svg" alt="" />
+                <span>通用更新</span>
+              </div>
+              <ul class="changelog-changes">
+                <li><strong class="kind-new">新增</strong> 软件整体重构，极大提高软件性能表现</li>
+                <li><strong class="kind-new">新增</strong> 设置-关于-诊断中心新增全程帧率</li>
+                <li><strong class="kind-change">优化</strong> 优化诊断中心弹窗样式</li>
+                <li><strong class="kind-change">优化</strong> 优化启动、文章加载、搜索和刷新性能。</li>
+                <li><strong class="kind-change">优化</strong> 改善阅读、AI 处理、同步及导入导出体验。</li>
+                <li><strong class="kind-change">优化</strong> 完善诊断功能，修复部分数据异常和持续报错问题。</li>
+                <li><strong class="kind-fix">修复</strong> 移动端修复文章列表和订阅源列表长按效果异常问题</li>
+                <li><strong class="kind-fix">修复</strong> 修复检测到新版本后弹出的更新提醒背景丢失问题</li>
+              </ul>
+            </div>
+
+            <!-- Windows -->
+            <div class="changelog-platform">
+              <div class="platform-badge platform-badge--windows">
+                <img src="./assets/logo-windows.png" alt="" />
+                <span>Windows</span>
+              </div>
+              <ul class="changelog-changes">
+                <li><strong class="kind-change">优化</strong> 优化Windows 控制栏与顶栏的融合效果</li>
+                <li><strong class="kind-change">优化</strong> 优化弹窗动画</li>
+                <li><strong class="kind-fix">修复</strong> 修复订阅源刷新时会导致正在阅读的文章重置阅读进度的问题</li>
+              </ul>
+            </div>
+
+            <!-- macOS 段 -->
+            <div class="changelog-platform">
+              <div class="platform-badge platform-badge--mac">
+                <img src="./assets/logo-macos.png" alt="" />
+                <span>macOS</span>
+              </div>
+              <ul class="changelog-changes">
+                <li><strong class="kind-change">优化</strong> 优化软件状态栏菜单的显示</li>
+                <li><strong class="kind-fix">修复</strong> 修复红绿灯按钮位置偶发错位的问题</li>
+                <li><strong class="kind-fix">修复</strong> 修复订阅源刷新时会导致正在阅读的文章重置阅读进度的问题</li>
+              </ul>
+            </div>
+
+            <!-- iOS -->
+            <div class="changelog-platform">
+              <div class="platform-badge platform-badge--ios">
+                <img src="./assets/logo-ios.png" alt="" />
+                <span>iOS</span>
+              </div>
+              <ul class="changelog-changes">
+                <li><strong class="kind-change">优化</strong> 优化软件内弹出页面样式，改用UIKit 原生 sheet</li>
+                <li><strong class="kind-fix">修复</strong> 修复视频全屏退出时会将页面先强制横屏再竖屏的问题</li>
+                <li><strong class="kind-fix">修复</strong> 修复诊断中心部分按钮点击后导致的软件闪退问题</li>
+              </ul>
+            </div>
+
+            <!-- Android -->
+            <div class="changelog-platform">
+              <div class="platform-badge platform-badge--android">
+                <img src="./assets/logo-android.png" alt="" />
+                <span>Android</span>
+              </div>
+              <ul class="changelog-changes">
+                <li><strong class="kind-change">优化</strong> 优化软件内弹出页面样式，改用Material BottomSheetDialog</li>
+              </ul>
+            </div>
+
+            <!-- HarmonyOS -->
+            <div class="changelog-platform">
+              <div class="platform-badge platform-badge--harmony">
+                <img src="./assets/logo-harmony.png" alt="" />
+                <span>HarmonyOS</span>
+              </div>
+              <ul class="changelog-changes">
+                <li><strong class="kind-change">优化</strong> 优化弹窗层级、模糊效果和按钮布局，改善 UI 与交互体验。</li>
+                <li><strong class="kind-change">优化</strong> 优化软件内弹出页面样式，改用ArkUI 自定义弹窗</li>
+                <li><strong class="kind-fix">修复</strong> 修复按钮状态、分享操作及分类显示异常。</li>
+                <li><strong class="kind-fix">修复</strong> 修复主题切换后的文字、图标和状态栏颜色问题。</li>
+              </ul>
+            </div>
+          </article>
+
+          <!-- V0.5.0 -->
+          <article class="changelog-entry glass reveal" style="--rd:0.16s">
             <header class="changelog-head">
               <h2 class="changelog-version">V0.5.0</h2>
               <span class="changelog-date">2026 年 10 月 11 日</span>
@@ -133,7 +269,7 @@
           </article>
 
           <!-- V0.4.0 -->
-          <article class="changelog-entry glass reveal" style="--rd:0.08s">
+          <article class="changelog-entry glass reveal" style="--rd:0.24s">
             <header class="changelog-head">
               <h2 class="changelog-version">V0.4.0</h2>
               <span class="changelog-date">2026 年 10 月 5 日</span>
@@ -213,7 +349,7 @@
           </article>
 
           <!-- V0.3.0 -->
-          <article class="changelog-entry glass reveal" style="--rd:0.16s">
+          <article class="changelog-entry glass reveal" style="--rd:0.32s">
             <header class="changelog-head">
               <h2 class="changelog-version">V0.3.0</h2>
               <span class="changelog-date">2026 年 10 月 3 日</span>
@@ -289,7 +425,7 @@
           </article>
 
           <!-- V0.2.0 -->
-          <article class="changelog-entry glass reveal" style="--rd:0.24s">
+          <article class="changelog-entry glass reveal" style="--rd:0.40s">
             <header class="changelog-head">
               <h2 class="changelog-version">V0.2.0</h2>
               <span class="changelog-date">2026 年 9 月 27 日</span>
@@ -322,7 +458,7 @@
           </article>
 
           <!-- V0.1.0 -->
-          <article class="changelog-entry glass reveal" style="--rd:0.32s">
+          <article class="changelog-entry glass reveal" style="--rd:0.48s">
             <header class="changelog-head">
               <h2 class="changelog-version">V0.1.0</h2>
               <span class="changelog-date">2026 年 9 月 1 日</span>
@@ -401,6 +537,102 @@
 > #### HarmonyOS
 >
 > 
+
+## V0.7.0 · 2026-10-29
+
+#### 通用更新
+
+【新增】新增 Limit 账号登录功能
+
+【新增】新增特别关心订阅源通知显示订阅源图标功能（部分系统不支持）
+
+【修复】修复了数据库报错问题
+
+【修复】修复已经超出清理时间的文章可能还会再次显示的问题
+
+#### Windows
+
+
+
+#### MacOS
+
+
+
+#### iOS
+
+【新增】新增适配 iPhone Duo，增加了专门设计的折叠屏布局
+
+【优化】优化了视频组件在阅读页中的显示效果
+
+【优化】优化了视频播放时在灵动岛和锁屏界面的正在播放控件中显示的信息
+
+#### Android
+
+【修复】修复弹窗动画不一致问题
+
+#### HarmonyOS
+
+
+
+## V0.6.0-2026.10.23
+
+#### 通用更新
+
+【新增】软件整体重构，极大提高软件性能表现
+
+【新增】设置-关于-诊断中心新增全程帧率
+
+【优化】优化诊断中心弹窗样式
+
+【优化】优化启动、文章加载、搜索和刷新性能。
+
+【优化】改善阅读、AI 处理、同步及导入导出体验。
+
+【优化】完善诊断功能，修复部分数据异常和持续报错问题。
+
+【修复】移动端修复文章列表和订阅源列表长按效果异常问题
+
+【修复】修复检测到新版本后弹出的更新提醒背景丢失问题
+
+#### Windows
+
+【优化】优化Windows 控制栏与顶栏的融合效果
+
+【优化】优化弹窗动画
+
+【修复】修复订阅源刷新时会导致正在阅读的文章重置阅读进度的问题
+
+#### MacOS
+
+【优化】优化软件状态栏菜单的显示
+
+【修复】修复红绿灯按钮位置偶发错位的问题
+
+【修复】修复订阅源刷新时会导致正在阅读的文章重置阅读进度的问题
+
+#### iOS
+
+【优化】优化软件内弹出页面样式，改用UIKit 原生 sheet
+
+【修复】修复视频全屏退出时会将页面先强制横屏再竖屏的问题
+
+【修复】修复诊断中心部分按钮点击后导致的软件闪退问题
+
+#### Android
+
+【优化】优化软件内弹出页面样式，改用Material BottomSheetDialog
+
+#### HarmonyOS
+
+【优化】优化弹窗层级、模糊效果和按钮布局，改善 UI 与交互体验。
+
+【优化】优化软件内弹出页面样式，改用ArkUI 自定义弹窗
+
+【修复】修复按钮状态、分享操作及分类显示异常。
+
+【修复】修复主题切换后的文字、图标和状态栏颜色问题。
+
+
 
 ## V0.5.0-2026.10.11
 

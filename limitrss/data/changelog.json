@@ -1,6 +1,195 @@
 {
   "versions": [
     {
+      "version": "0.7.0",
+      "date": "2026-10-29",
+      "platforms": [
+        {
+          "platform": "general",
+          "changes": [
+            {
+              "kind": "new",
+              "text": "新增 Limit 账号登录功能"
+            },
+            {
+              "kind": "new",
+              "text": "新增特别关心订阅源通知显示订阅源图标功能（部分系统不支持）"
+            },
+            {
+              "kind": "fix",
+              "text": "修复了数据库报错问题"
+            },
+            {
+              "kind": "fix",
+              "text": "修复已经超出清理时间的文章可能还会再次显示的问题"
+            }
+          ]
+        },
+        {
+          "platform": "windows",
+          "changes": []
+        },
+        {
+          "platform": "mac",
+          "changes": []
+        },
+        {
+          "platform": "ios",
+          "changes": [
+            {
+              "kind": "new",
+              "text": "新增适配 iPhone Duo，增加了专门设计的折叠屏布局"
+            },
+            {
+              "kind": "change",
+              "text": "优化了视频组件在阅读页中的显示效果"
+            },
+            {
+              "kind": "change",
+              "text": "优化了视频播放时在灵动岛和锁屏界面的正在播放控件中显示的信息"
+            }
+          ]
+        },
+        {
+          "platform": "android",
+          "changes": [
+            {
+              "kind": "fix",
+              "text": "修复弹窗动画不一致问题"
+            }
+          ]
+        },
+        {
+          "platform": "harmony",
+          "changes": []
+        }
+      ]
+    },
+    {
+      "version": "0.6.0",
+      "date": "2026-10-23",
+      "platforms": [
+        {
+          "platform": "general",
+          "changes": [
+            {
+              "kind": "new",
+              "text": "软件整体重构，极大提高软件性能表现"
+            },
+            {
+              "kind": "new",
+              "text": "设置-关于-诊断中心新增全程帧率"
+            },
+            {
+              "kind": "change",
+              "text": "优化诊断中心弹窗样式"
+            },
+            {
+              "kind": "change",
+              "text": "优化启动、文章加载、搜索和刷新性能。"
+            },
+            {
+              "kind": "change",
+              "text": "改善阅读、AI 处理、同步及导入导出体验。"
+            },
+            {
+              "kind": "change",
+              "text": "完善诊断功能，修复部分数据异常和持续报错问题。"
+            },
+            {
+              "kind": "fix",
+              "text": "移动端修复文章列表和订阅源列表长按效果异常问题"
+            },
+            {
+              "kind": "fix",
+              "text": "修复检测到新版本后弹出的更新提醒背景丢失问题"
+            }
+          ]
+        },
+        {
+          "platform": "windows",
+          "changes": [
+            {
+              "kind": "change",
+              "text": "优化Windows 控制栏与顶栏的融合效果"
+            },
+            {
+              "kind": "change",
+              "text": "优化弹窗动画"
+            },
+            {
+              "kind": "fix",
+              "text": "修复订阅源刷新时会导致正在阅读的文章重置阅读进度的问题"
+            }
+          ]
+        },
+        {
+          "platform": "mac",
+          "changes": [
+            {
+              "kind": "change",
+              "text": "优化软件状态栏菜单的显示"
+            },
+            {
+              "kind": "fix",
+              "text": "修复红绿灯按钮位置偶发错位的问题"
+            },
+            {
+              "kind": "fix",
+              "text": "修复订阅源刷新时会导致正在阅读的文章重置阅读进度的问题"
+            }
+          ]
+        },
+        {
+          "platform": "ios",
+          "changes": [
+            {
+              "kind": "change",
+              "text": "优化软件内弹出页面样式，改用UIKit 原生 sheet"
+            },
+            {
+              "kind": "fix",
+              "text": "修复视频全屏退出时会将页面先强制横屏再竖屏的问题"
+            },
+            {
+              "kind": "fix",
+              "text": "修复诊断中心部分按钮点击后导致的软件闪退问题"
+            }
+          ]
+        },
+        {
+          "platform": "android",
+          "changes": [
+            {
+              "kind": "change",
+              "text": "优化软件内弹出页面样式，改用Material BottomSheetDialog"
+            }
+          ]
+        },
+        {
+          "platform": "harmony",
+          "changes": [
+            {
+              "kind": "change",
+              "text": "优化弹窗层级、模糊效果和按钮布局，改善 UI 与交互体验。"
+            },
+            {
+              "kind": "change",
+              "text": "优化软件内弹出页面样式，改用ArkUI 自定义弹窗"
+            },
+            {
+              "kind": "fix",
+              "text": "修复按钮状态、分享操作及分类显示异常。"
+            },
+            {
+              "kind": "fix",
+              "text": "修复主题切换后的文字、图标和状态栏颜色问题。"
+            }
+          ]
+        }
+      ]
+    },
+    {
       "version": "0.5.0",
       "date": "2026-10-11",
       "platforms": [
@@ -419,6 +608,9 @@
     }
   ],
   "warnings": [
+    "V0.7.0 的 windows 段为空，已跳过",
+    "V0.7.0 的 mac 段为空，已跳过",
+    "V0.7.0 的 harmony 段为空，已跳过",
     "V0.4.0 的 windows 段为空，已跳过",
     "V0.3.0 的 windows 段为空，已跳过",
     "V0.2.0 的 windows 段为空，已跳过",
