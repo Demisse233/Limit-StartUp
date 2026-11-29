@@ -1,7 +1,7 @@
 /* 由 scripts/gen-update-api.mjs 自动生成，请勿手工编辑。 JSONP 式全局变量，供浏览器端直接读取，避免 CORS。 */
 window.LIMITRSS_UPDATE_INFO = {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-29T13:15:23.458Z",
+  "generatedAt": "2026-11-29T13:53:48.491Z",
   "product": "LimitRSS",
   "versions": {
     "latest": "0.9.0",
@@ -175,7 +175,8 @@ window.LIMITRSS_UPDATE_INFO = {
       "version": "0.9.0",
       "available": true,
       "upToDateWithLatest": true,
-      "downloadUrl": "https://cnb.cool/limitrss/limitrss-downloads/-/releases/download/v0.9.0/LimitRSS-0.9.0-Windows-x64.exe",
+      "downloadUrl": "https://www.demisse.cn/limitrss/api/update-package/LimitRSS-0.9.0-Windows-x64.exe",
+      "directDownloadUrl": "https://cnb.cool/limitrss/limitrss-downloads/-/releases/download/v0.9.0/LimitRSS-0.9.0-Windows-x64.exe",
       "fileName": "LimitRSS-0.9.0-Windows-x64.exe",
       "releasePage": "https://cnb.cool/limitrss/limitrss-downloads/-/releases/tag/v0.9.0",
       "stableJson": "https://www.demisse.cn/limitrss/api/download/windows.json"

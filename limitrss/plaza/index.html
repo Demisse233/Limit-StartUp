@@ -71,7 +71,7 @@
 
 <dialog id="share-dialog" class="plaza-account-dialog share-dialog" aria-labelledby="share-title">
  <div class="account-dialog-heading"><h2 id="share-title" data-t="shareTitle">分享订阅源</h2><button id="share-close" type="button" data-label="close">×</button></div>
- <p class="account-dialog-hint" data-t="shareHint">仅分享适合公开访问的订阅源，检测通过后公开展示。</p>
+ <p class="account-dialog-hint" data-t="shareHint">仅分享适合公开访问的订阅源。分享后即可在广场查看，检测状态会单独更新。</p>
  <div class="share-tabs" role="tablist" data-label="shareMethod"><button id="rss-tab" type="button" role="tab" aria-selected="true" aria-controls="rss-panel" data-t="rssLink">RSS 链接</button><button id="opml-tab" type="button" role="tab" aria-selected="false" aria-controls="opml-panel" tabindex="-1" data-t="opmlImport">导入 OPML</button></div>
  <div id="share-loading" class="share-loading" role="status" aria-live="polite" hidden><span class="share-spinner" aria-hidden="true"></span><span id="share-loading-text"></span><button id="share-open-retry" type="button" data-t="retry" hidden>重试</button></div>
  <form id="share-form"><div id="rss-panel" role="tabpanel" aria-labelledby="rss-tab"><label for="share-url" data-t="rssLink">RSS 链接</label><input id="share-url" type="url" maxlength="2048" placeholder="https://example.com/feed.xml" required></div><div id="opml-panel" role="tabpanel" aria-labelledby="opml-tab" hidden><label for="share-file" data-t="opmlFile">选择 OPML 文件</label><input id="share-file" type="file" accept=".opml,.xml,text/xml,application/xml"><p class="account-dialog-hint" data-t="opmlHint">最多 100 个订阅源，文件不超过 1 MB。</p></div>
@@ -121,7 +121,7 @@
  </form>
 </dialog>
   <script src="../nav-controls.js?v=20261008-language" defer></script>
-  <script src="localization.js?v=20261031-performance" defer></script>
+  <script src="localization.js?v=20261129-public-feeds" defer></script>
   <script src="community-uptime.js?v=20261026-blue-days" defer></script>
   <script src="health-tooltip.js?v=20261026-local-preview" defer></script>
   <script src="account-nav.js?v=20261125-bindings-layout" type="module"></script>

@@ -309,7 +309,7 @@
       if (hit) {
         link.href = hit.url;link.target = '_blank';link.rel = 'noopener noreferrer';link.removeAttribute('aria-disabled');
         const badge = link.closest('.download-card').querySelector('.badge-tag');
-        if (badge) badge.textContent = `v${hit.version}`;
+        if (badge && !badge.hasAttribute('data-store-version')) badge.textContent = `v${hit.version}`;
       } else {link.removeAttribute('href');link.setAttribute('aria-disabled', 'true');}
     });
   }

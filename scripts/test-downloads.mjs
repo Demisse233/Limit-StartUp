@@ -1,5 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
+import {buildPayload} from './gen-update-api.mjs';
+import {onRequestGet as windowsInstaller} from '../functions/limitrss/api/update-package/[file].js';
 import {RELEASE_REPO, releaseManifest, resolvePackage} from '../limitrss/src/downloads.mjs';
 import {loadManifest, downloadResponse} from '../functions/_lib/downloads.js';
 const release = (version, suffixes) => ({tag_name: `v${version}`, assets: suffixes.map(suffix => ({name: `LimitRSS-${version}-${suffix}`, state: 'uploaded', size: 100}))});
@@ -65,4 +67,43 @@ test('invalid architecture is rejected and HEAD does not return a body', async()
   context.request=new Request('https://example.test/windows.json',{method:'HEAD'});
   const response=await downloadResponse(context,'windows');
   assert.equal(response.status,200);assert.equal(await response.text(),'');
+});
+
+test('Windows update feed supports old clients and preserves the direct CNB URL', async t => {
+  const cnb = release('0.9.0', ['Windows-x64.exe', 'Android.apk']);
+  for (const asset of cnb.assets) asset.browser_download_url = 'https://cnb.cool/download';
+  const manifest = releaseManifest([], new Date(), [cnb]);
+  const base = 'https://example.test/limitrss';
+  const {platforms} = buildPayload({versions: [{version: '0.9.0'}]}, manifest, base);
+  const {windows, android} = platforms;
+  assert.equal(windows.downloadUrl, `${base}/api/update-package/${windows.fileName}`);
+  assert.equal(windows.directDownloadUrl, resolvePackage(manifest, 'windows').url);
+  assert.equal(android.downloadUrl, resolvePackage(manifest, 'android').url);
+
+  const bytes = Uint8Array.of(77, 90, 0, 0);
+  const fetch = t.mock.method(globalThis, 'fetch');
+  const context = {
+    request: new Request(windows.downloadUrl),
+    params: {file: windows.fileName},
+    env: {RL: {get: async () => manifest}},
+  };
+  assert.equal((await windowsInstaller({...context, params: {file: android.fileName}})).status, 404);
+  assert.equal(fetch.mock.callCount(), 0);
+
+  fetch.mock.mockImplementationOnce(async url => {
+    assert.equal(url, windows.directDownloadUrl);
+    return new Response(bytes, {headers: {
+      'Content-Type': 'application/vnd.microsoft.portable-executable',
+      'Content-Disposition': 'attachment; filename=installer.exe',
+      'Content-Length': String(bytes.length),
+    }});
+  });
+  const response = await windowsInstaller(context);
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get('Content-Type'), 'application/octet-stream');
+  assert.equal(response.headers.get('Content-Disposition'), `attachment; filename="${windows.fileName}"`);
+  assert.deepEqual(new Uint8Array(await response.arrayBuffer()), bytes);
+
+  fetch.mock.mockImplementationOnce(async () => new Response('<html>unavailable</html>'));
+  assert.equal((await windowsInstaller(context)).status, 502);
 });

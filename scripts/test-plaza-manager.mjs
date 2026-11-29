@@ -69,7 +69,7 @@ test('edits are immediate, validated, audited and conflict-safe; URL changes res
  let controls=await DB.prepare('SELECT * FROM plaza_feed_controls WHERE feed_id=?').bind(row.id).first();
  if(controls.deleted_at){await mutate(row.id,{action:'restore',revision});revision++;}
  assert.equal((await mutate(row.id,{...edit,revision,url:'https://example.com/new',language:null})).status,200);
- const updated=await DB.prepare('SELECT * FROM plaza_feeds WHERE id=?').bind(row.id).first();assert.equal(updated.status,'pending');assert.equal(updated.published,0);assert.equal(updated.checked_at,null);
+ const updated=await DB.prepare('SELECT * FROM plaza_feeds WHERE id=?').bind(row.id).first();assert.equal(updated.status,'pending');assert.equal(updated.published,1);assert.equal(updated.checked_at,null);
  const audit=await (await listAudit({env,request:req()})).json();assert.ok(audit.entries.length>=3);assert.equal(audit.entries[0].actor,'eric_demisse@163.com');assert.equal(JSON.parse(audit.entries[0].after_json).url,'https://example.com/new');
 }));
 
@@ -101,7 +101,7 @@ test('an in-flight checker cannot republish deleted feeds or overwrite a newly e
   if(!url.includes('dns-query'))assert.equal((await mutate(row.id,{action:'delete',revision:1})).status,200);
   return transport(url);
  });assert.equal((await publicList()).total,0);
- assert.equal((await DB.prepare('SELECT published FROM plaza_feeds WHERE id=?').bind(row.id).first()).published,0);
+ assert.equal((await DB.prepare('SELECT published FROM plaza_feeds WHERE id=?').bind(row.id).first()).published,1);
 }));
 
 test('language dropdown codes are the only accepted metadata values, without legacy aliases',async()=>{

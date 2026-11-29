@@ -1,6 +1,6 @@
 import {respond,publicFeed,categories} from './plaza.js';
 import {normalizeFeedLanguage,feedLanguageCodes} from '../../limitrss/plaza/feed-languages.js';
-const statuses=['healthy','degraded','failed','unknown'];
+const statuses=['pending','healthy','degraded','failed','unknown'];
 const rawLanguage="lower(replace(language,'_','-'))";
 const baseLanguage=`CASE WHEN instr(${rawLanguage},'-')>0 THEN substr(${rawLanguage},1,instr(${rawLanguage},'-')-1) ELSE ${rawLanguage} END`;
 // Apply the same language families to historical rows without rewriting data.

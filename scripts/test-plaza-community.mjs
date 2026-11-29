@@ -26,10 +26,10 @@ test('web sharing requires live auth, rejects spoofing and invalid feeds, reject
  response=await upload({env,request:new Request('https://site/api/limitrss/plaza',{method:'POST',body:JSON.stringify({feeds:[{url:'rsshub://legacy/test',title:'Legacy',user_id:'owner'}]})})});assert.equal(response.status,401);assert.equal((await DB.prepare('SELECT COUNT(*) AS n FROM plaza_contributions').first()).n,1);
 }));
 
-test('web URL resolution uses original RSS title, rejects invalid XML, and leaves ordinary feeds pending',()=>fixture(async({DB,env,req})=>{
+test('web URL resolution uses original RSS title, rejects invalid XML, and publishes ordinary feeds with pending health',()=>fixture(async({DB,env,req})=>{
  const original=globalThis.fetch;
  globalThis.fetch=async url=>String(url).includes('dns-query')?Response.json({Answer:[{type:1,data:'1.1.1.1'}]}):new Response(String(url).includes('/bad')?'<notrss/>':'<rss><channel><title>Original publisher</title></channel></rss>');
- try{const response=await share({env,request:req([{url:'https://example.com/rss',title:'Custom name'},{url:'https://example.com/bad'}])});assert.deepEqual((await response.json()).results.map(row=>row.status),['created','rejected']);const row=await DB.prepare('SELECT * FROM plaza_feeds').first();assert.equal(row.title,'Original publisher');assert.equal(row.published,0);assert.equal(row.status,'pending');assert.equal((await stats({env})).status,200);}finally{globalThis.fetch=original;}
+ try{const response=await share({env,request:req([{url:'https://example.com/rss',title:'Custom name'},{url:'https://example.com/bad'}])});assert.deepEqual((await response.json()).results.map(row=>row.status),['created','rejected']);const row=await DB.prepare('SELECT * FROM plaza_feeds').first();assert.equal(row.title,'Original publisher');assert.equal(row.published,1);assert.equal(row.status,'pending');assert.equal((await (await stats({env})).json()).totalFeeds,1);}finally{globalThis.fetch=original;}
 }));
 
 test('first contributor profile is public, follows profile changes, excludes credentials and hides avatar on removal',()=>fixture(async({DB,env,req})=>{
@@ -62,13 +62,36 @@ test('legacy attribution migration assigns only historical unclaimed feeds to th
  assert.equal((await DB.prepare('SELECT user_id FROM plaza_contributions WHERE feed_id=?').bind('a'.repeat(32)).first()).user_id,'owner');assert.equal(await DB.prepare('SELECT * FROM plaza_contributions WHERE feed_id=?').bind('b'.repeat(32)).first(),null);assert.equal((await DB.prepare('SELECT user_id FROM plaza_contributions WHERE feed_id=?').bind(reader.feed_id).first()).user_id,'reader');
 }));
 
-test('feed statistics exclude pending, hidden and deleted entries and ignore directory filters',()=>fixture(async({DB,env})=>{
+test('feed statistics exclude unpublished, hidden and deleted entries and ignore directory filters',()=>fixture(async({DB,env})=>{
  const id=n=>n.toString(16).padStart(32,'0');
  for(let n=1;n<=5;n++)await DB.prepare('INSERT INTO plaza_feeds (id,url,title,created_at,published) VALUES (?,?,?,?,?)').bind(id(n),`https://example.com/${n}`,'Feed',0,n===2?0:1).run();
  await DB.prepare('INSERT INTO plaza_feed_controls (feed_id,hidden) VALUES (?,1)').bind(id(3)).run();
  await DB.prepare('INSERT INTO plaza_feed_controls (feed_id,deleted_at) VALUES (?,1)').bind(id(4)).run();
  const data=await (await stats({env,request:new Request('https://site/api/limitrss/plaza/stats?q=nomatch&category=gaming')})).json();
  assert.equal(data.totalFeeds,2);
+}));
+
+test('publication migration exposes historical failed and unchecked feeds without changing health or moderation',()=>fixture(async({DB,env,tokens})=>{
+ const id=n=>n.toString(16).padStart(32,'0');
+ for(const [n,title,status,failures] of [[1,'Kubernetes Blog','failed',3],[2,'Unchecked feed','pending',0],[3,'Hidden feed','failed',3],[4,'Deleted feed','failed',3]]){
+  await DB.prepare('INSERT INTO plaza_feeds (id,url,title,status,failures,created_at,published) VALUES (?,?,?,?,?,0,0)').bind(id(n),`https://example.com/${n}`,title,status,failures).run();
+  await DB.prepare('INSERT INTO plaza_contributions (feed_id,user_id,created_at) VALUES (?,?,0)').bind(id(n),'reader').run();
+ }
+ await DB.prepare('INSERT INTO plaza_feed_controls (feed_id,hidden) VALUES (?,1)').bind(id(3)).run();
+ await DB.prepare('INSERT INTO plaza_feed_controls (feed_id,deleted_at) VALUES (?,1)').bind(id(4)).run();
+ const search=async query=>(await list({env,request:new Request('https://site/api/limitrss/plaza'+query)})).json();
+ assert.equal((await search('?q=Kubernetes')).total,0);
+ const migration=await readFile('migrations/20261129-plaza-publish-submitted-feeds.sql','utf8');
+ for(let attempt=0;attempt<2;attempt++)await DB.prepare(migration).run();
+ const result=await search('?q=Kubernetes&status=failed');
+ assert.equal(result.total,1);
+ assert.equal(result.feeds[0].status,'failed');
+ assert.equal((await search('?status=pending')).total,1);
+ assert.equal((await search('')).total,2);
+ assert.equal((await (await stats({env})).json()).totalFeeds,2);
+ const owner=await (await listMyShares({env,request:new Request('https://site/api/limitrss/my-shares?state=public',{headers:{Authorization:'Bearer '+tokens.reader}})})).json();
+ assert.equal(owner.feeds.find(row=>row.id===id(1)).visibility,'public');
+ assert.equal(owner.total,2);
 }));
 
 test('uptime uses confirmed launch date, Shanghai midnight, nonnegative days and localized day units',async()=>{

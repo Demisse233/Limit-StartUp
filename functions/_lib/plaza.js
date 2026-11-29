@@ -135,11 +135,11 @@ export async function checkFeed(row, env, transport=fetch, {allowHidden=false}={
  if(!initial || initial.url!==row.url || (row.revision!==undefined && initial.revision!==row.revision))return false;
  row=initial;
  const start=Date.now(),rsshub=isRssHubFeed(row.url);
- let status=rsshub?'unknown':'healthy',reason=null,failures=0,published=1,language=null;
+ let status=rsshub?'unknown':'healthy',reason=null,failures=0,language=null;
  let evidence=classifyEvidence(row.title,'',row.url);
  if(!rsshub) {
   try {const parsed=parseFeed(await safeFetch(row.url,transport),row.url);evidence=parsed.classification;language=parsed.language;}
-  catch(error) {failures=row.failures+1;status=failures>=3?'failed':'degraded';reason=/^(http_\d{3}|[a-z_]+)$/.test(error.message)?error.message:'network_error';published=row.published;}
+  catch(error) {failures=row.failures+1;status=failures>=3?'failed':'degraded';reason=/^(http_\d{3}|[a-z_]+)$/.test(error.message)?error.message:'network_error';}
   const previous=await env.DB.prepare('SELECT version FROM plaza_classification WHERE feed_id=?').bind(row.id).first();
   if(status!=='healthy' && previous?.version===classificationVersion && evidence.source==='uncertain')evidence={category:row.category,source:'retained_after_failure'};
  }
@@ -148,7 +148,7 @@ export async function checkFeed(row, env, transport=fetch, {allowHidden=false}={
  const args=[row.id,row.url,row.revision];
  const writes=[
   env.DB.prepare(`INSERT INTO plaza_classification (feed_id,version,source,updated_at) SELECT id,?,?,? FROM plaza_feeds WHERE ${guard} ON CONFLICT(feed_id) DO UPDATE SET version=excluded.version,source=excluded.source,updated_at=excluded.updated_at`).bind(classificationVersion,evidence.source,now,...args),
-  env.DB.prepare(`UPDATE plaza_feeds SET category=COALESCE((SELECT override_category FROM plaza_classification WHERE feed_id=?),?),status=?,reason=?,failures=?,published=?,checked_at=?,next_check=?,latency=? WHERE ${guard}`).bind(row.id,evidence.category,status,reason,failures,published,rsshub?null:now,rsshub?0:now+(status==='healthy'?12*3600000:Math.min(12,failures)*3600000),rsshub?null:now-start,...args),
+  env.DB.prepare(`UPDATE plaza_feeds SET category=COALESCE((SELECT override_category FROM plaza_classification WHERE feed_id=?),?),status=?,reason=?,failures=?,published=MAX(published,?),checked_at=?,next_check=?,latency=? WHERE ${guard}`).bind(row.id,evidence.category,status,reason,failures,Number(failures===0),rsshub?null:now,rsshub?0:now+(status==='healthy'?12*3600000:Math.min(12,failures)*3600000),rsshub?null:now-start,...args),
  ];
  if(!rsshub && status==='healthy')writes.push(env.DB.prepare(`INSERT INTO plaza_feed_stats (feed_id,language) SELECT id,? FROM plaza_feeds WHERE ${guard} AND NOT EXISTS (SELECT 1 FROM plaza_feed_controls WHERE feed_id=plaza_feeds.id AND language_locked=1) ON CONFLICT(feed_id) DO UPDATE SET language=excluded.language`).bind(language,...args));
  const results=await env.DB.batch(writes);

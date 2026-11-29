@@ -79,3 +79,11 @@ export function resolvePackage(manifest, platform, arch) {
   }
   return null;
 }
+
+export function cnbWindowsInstallerUrl(manifest, fileName) {
+  const match = /^LimitRSS-(\d+\.\d+\.\d+)-Windows-(x64|arm64)\.exe$/.exec(fileName);
+  if (!match) return null;
+  const [, version, arch] = match;
+  if (manifest.providers?.cnb?.[version]?.[PLATFORM_VARIANTS.windows[arch]] !== fileName) return null;
+  return `${CNB_BASE}/download/v${version}/${fileName}`;
+}

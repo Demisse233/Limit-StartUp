@@ -1,4 +1,5 @@
 const homeTranslations = {
+  "以应用商店为准": "Refer to the app store",
   "LimitRSS 多设备展示：前排为 iPhone duo、Android 手机与华为三折叠，后方依次为 iPad、MacBook 和 Windows 显示器占位": "LimitRSS on multiple devices: iPhone duo, Android phone and Huawei tri-fold in front, with iPad, MacBook and a Windows monitor placeholder behind",
   "六种设备上的 LimitRSS 界面展示": "LimitRSS interfaces across six devices",
   "LimitRSS · 用 AI 收敛信息噪音的跨端 RSS 阅读器": "LimitRSS · A cross-platform RSS reader with AI",

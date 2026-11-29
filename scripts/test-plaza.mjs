@@ -19,7 +19,7 @@ test('validates RSS/Atom, rejects HTML/malformed XML/entities, classifies feed d
  for(const xml of ['<html><title>Site</title></html>','<rss><channel></rss>','<!DOCTYPE rss><rss/>','<rss><channel><title></title></channel></rss>'])assert.throws(()=>parseFeed(xml));
  assert.equal(classify('Apple Newsroom'),'technology');
 });
-test('anonymous upload, deduplication, pending visibility, checks and recovery using actual D1',async()=>{
+test('anonymous upload, deduplication, public pending feeds, checks and recovery using actual D1',async()=>{
  const proxy=await getPlatformProxy({configPath:'wrangler.toml',persist:false});
  try{
   const DB=proxy.env.DB;for(const statement of (SCHEMA_SQL+schema).replace(/--[^\n]*/g,'').split(';').filter(x=>x.trim()))await DB.prepare(statement).run();const env={DB};
@@ -28,15 +28,18 @@ test('anonymous upload, deduplication, pending visibility, checks and recovery u
   assert.equal(await quota(limitedRequest,env,'test',1,10),true);assert.equal(await quota(limitedRequest,env,'test',1,10),false);
   let response=await post([{title:'Community blog',url:'https://example.com/rss'},{title:'private',url:'http://127.0.0.1/'}]);assert.equal(response.status,201);assert.deepEqual((await response.json()).results.map(x=>x.status),['created','rejected']);
   response=await post([{title:'overwrite',url:'https://example.com/rss'}]);assert.equal((await response.json()).results[0].status,'duplicate');
-  const list=async(query='')=>(await onRequestGet({env,request:new Request('https://site/api/limitrss/plaza'+query)})).json();assert.equal((await list()).total,0);
+  const list=async(query='')=>(await onRequestGet({env,request:new Request('https://site/api/limitrss/plaza'+query)})).json();
+  assert.equal((await list('?status=pending')).total,1);
   let row=await DB.prepare('SELECT * FROM plaza_feeds').first();
   const transport=async url=>url.includes('dns-query')?Response.json({Answer:[{type:1,data:'1.1.1.1'}]}):new Response('<rss><channel><title>原神</title></channel></rss>');
+  const failed=async()=>{throw Error('network_error')};
+  for(let i=0;i<3;i++){await checkFeed(row,env,failed);}
+  const result=await list('?q=Community%20blog&status=failed');
+  assert.equal(result.total,1);assert.equal(result.feeds[0].status,'failed');
+  assert.equal((await list('?status=pending')).total,0);
   await checkFeed(row,env,transport);assert.equal((await list('?category=gaming')).total,1);assert.equal((await list('?q=missing')).total,0);
   response=await detail({env,params:{id:row.id}});assert.equal((await response.json()).title,'Community blog');
-  const failed=async()=>{throw Error('network_error')};
-  for(let i=0;i<3;i++){row=await DB.prepare('SELECT * FROM plaza_feeds').first();await checkFeed(row,env,failed);}
-  assert.equal((await list()).feeds[0].status,'failed');
-  row=await DB.prepare('SELECT * FROM plaza_feeds').first();await checkFeed(row,env,transport);assert.equal((await list()).feeds[0].status,'healthy');
+  assert.equal((await list()).feeds[0].status,'healthy');
   row=await DB.prepare('SELECT * FROM plaza_feeds').first();await checkFeed(row,env,async url=>url.includes('dns-query')?Response.json({Answer:[{type:1,data:'10.0.0.1'}]}):transport(url));
   assert.equal((await DB.prepare('SELECT * FROM plaza_feeds').first()).reason,'unsafe_origin');
  }finally{await proxy.dispose();}

@@ -25,7 +25,7 @@ import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { releasePageForVersion, resolvePackage } from '../limitrss/src/downloads.mjs';
+import { cnbWindowsInstallerUrl, releasePageForVersion, resolvePackage } from '../limitrss/src/downloads.mjs';
 
 const rootArg = process.argv.indexOf('--root');
 const ROOT = rootArg >= 0 ? resolve(process.argv[rootArg + 1]) : resolve(dirname(fileURLToPath(import.meta.url)), '../limitrss');
@@ -114,13 +114,17 @@ export function buildPayload(changelog, downloads, baseUrl) {
     const file = hit?.fileName ?? null;
     const fileVersion = hit?.version ?? null;
     const isLatest = fileVersion === latest;
+    // Older Windows builds reject CNB's executable MIME type.
+    const needsCompatibleType = key === 'windows' && hit &&
+      cnbWindowsInstallerUrl(downloads, file) === hit.url;
     platforms[key] = {
       label: PLATFORM_LABELS[key],
       version: fileVersion,
       available: Boolean(file),
       // 只有正好是当前最新版时，才算"可更新到最新版"
       upToDateWithLatest: isLatest,
-      downloadUrl: hit?.url ?? null,
+      downloadUrl: needsCompatibleType ? `${baseUrl}/api/update-package/${file}` : hit?.url ?? null,
+      ...(needsCompatibleType ? { directDownloadUrl: hit.url } : {}),
       fileName: file,
       releasePage: hit?.releasePage ?? null,
       // ▸ 固定不变的地址（内容随发版更新，客户端可长期写死这一条）

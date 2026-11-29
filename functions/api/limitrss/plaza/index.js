@@ -23,7 +23,7 @@ export async function uploadFeeds({request,env},contributor=null,testResults=new
     const id=crypto.randomUUID().replaceAll('-','');
     const rsshub=isRssHubFeed(url);
     const now=Date.now(),status=rsshub?'unknown':tested?.status==='passed'?'healthy':tested?'degraded':'pending';
-    const inserted=await env.DB.batch([env.DB.prepare('INSERT OR IGNORE INTO plaza_feeds (id,url,title,icon,category,created_at,next_check,status,published,checked_at,failures,reason) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)').bind(id,url,title,icon,category,now,rsshub?0:tested?now+(status==='healthy'?12:1)*3600000:now,status,rsshub||tested?1:0,!rsshub&&tested?now:null,tested?.status==='failed'?1:0,tested?.code??null),
+    const inserted=await env.DB.batch([env.DB.prepare('INSERT OR IGNORE INTO plaza_feeds (id,url,title,icon,category,created_at,next_check,status,published,checked_at,failures,reason) VALUES (?,?,?,?,?,?,?,?,1,?,?,?)').bind(id,url,title,icon,category,now,rsshub?0:tested?now+(status==='healthy'?12:1)*3600000:now,status,!rsshub&&tested?now:null,tested?.status==='failed'?1:0,tested?.code??null),
      env.DB.prepare('INSERT INTO plaza_feed_controls (feed_id,language_locked) SELECT id,? FROM plaza_feeds WHERE id=?').bind(languageLocked?1:0,id),
      env.DB.prepare('INSERT INTO plaza_feed_stats (feed_id,language) SELECT id,? FROM plaza_feeds WHERE id=?').bind(language,id),
      ...(contributor?[env.DB.prepare('INSERT INTO plaza_contributions (feed_id,user_id,created_at) SELECT id,?,? FROM plaza_feeds WHERE id=?').bind(contributor,Date.now(),id)]:[]),
