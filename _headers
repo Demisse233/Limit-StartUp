@@ -72,3 +72,13 @@
 
 /limitrss/plaza/account-dialogs.js
   Cache-Control: no-store
+
+# Keep passport account controls and their existing dialog styles in sync.
+/limitrss/plaza/account-methods.js
+  Cache-Control: no-store
+
+/limitrss/plaza/account-danger.js
+  Cache-Control: no-store
+
+/limitrss/plaza/style.css
+  Cache-Control: public, max-age=0, must-revalidate

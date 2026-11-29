@@ -6,7 +6,7 @@
   <title>LimitRSS Plaza</title>
   <link rel="icon" href="../assets/favicon.png">
   <link rel="stylesheet" href="../styles.css?v=20261031-performance">
-  <link rel="stylesheet" href="style.css?v=20261031-performance">
+  <link rel="stylesheet" href="style.css?v=20261125-bindings-layout">
 </head>
 <body>
   <header class="nav glass plaza-nav">
@@ -90,6 +90,23 @@
   <p id="profile-message" class="account-dialog-message" role="status" aria-live="polite"></p>
   <div class="account-dialog-actions"><button id="profile-delete-account" class="account-text-button account-danger account-delete-entry" type="button" data-account-t="deleteAccount">注销账户</button><button type="button" data-account-close="profile-dialog" data-account-t="cancel">取消</button><button id="profile-save" type="submit" class="account-primary-button" data-account-t="save">保存</button></div>
  </form>
+<details id="passport-methods" class="passport-methods"><summary id="passport-methods-title"></summary><section id="passport-methods-controls"><div id="passport-bindings" class="passport-bindings"></div><p id="passport-methods-hint" class="passport-methods-hint"></p><p id="passport-feedback" role="status" aria-live="polite"></p><button type="button" id="passport-retry" hidden></button></section></details>
+</dialog>
+<dialog id="passport-email-dialog" class="plaza-account-dialog" aria-labelledby="passport-email-title">
+ <div class="account-dialog-heading"><h2 id="passport-email-title"></h2><button type="button" data-passport-close="email" aria-label="Close">×</button></div>
+ <form id="passport-email-form"><label id="passport-email-current-label" hidden><span data-passport-copy="current"></span><input id="passport-email-current-password" type="password" autocomplete="current-password" maxlength="128"></label>
+ <label><span data-passport-copy="email"></span><input id="passport-email" type="email" maxlength="254" required autocomplete="email"></label>
+ <button type="button" id="passport-send"></button>
+ <label><span data-passport-copy="code"></span><input id="passport-code" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" required autocomplete="one-time-code"></label>
+ <label><span data-passport-copy="password"></span><input id="passport-new-password" type="password" minlength="8" maxlength="16" required autocomplete="new-password"></label><p id="passport-rule"></p>
+ <label><span data-passport-copy="confirm"></span><input id="passport-confirm" type="password" minlength="8" maxlength="16" required autocomplete="new-password"></label>
+ <p id="passport-email-feedback" role="status" aria-live="polite"></p><div class="account-dialog-actions"><button type="button" data-passport-close="email" data-passport-copy="cancel"></button><button id="passport-save" class="account-primary-button"></button></div>
+ </form></dialog>
+<dialog id="passport-provider-dialog" class="plaza-account-dialog" aria-labelledby="passport-provider-title">
+ <div class="account-dialog-heading"><h2 id="passport-provider-title"></h2><button type="button" data-passport-close="provider" aria-label="Close">×</button></div>
+ <form id="passport-provider-form"><label id="passport-current-label"><span data-passport-copy="current"></span><input id="passport-current-password" type="password" maxlength="128" autocomplete="current-password"></label>
+ <div class="account-dialog-actions"><button type="button" data-passport-close="provider" data-passport-copy="cancel"></button><button id="passport-provider-start" class="account-primary-button"></button></div></form>
+ <div id="passport-provider-controls" data-passport-link="true" data-passport-headless="true" data-password-id="passport-current-password"></div>
 </dialog>
 <dialog id="password-dialog" class="plaza-account-dialog" aria-labelledby="password-dialog-title">
  <div class="account-dialog-heading"><h2 id="password-dialog-title" data-account-t="password">修改密码</h2><button type="button" data-account-close="password-dialog" data-account-label="close">×</button></div>
@@ -107,7 +124,7 @@
   <script src="localization.js?v=20261031-performance" defer></script>
   <script src="community-uptime.js?v=20261026-blue-days" defer></script>
   <script src="health-tooltip.js?v=20261026-local-preview" defer></script>
-  <script src="account-nav.js?v=20261030-account" type="module"></script>
+  <script src="account-nav.js?v=20261125-bindings-layout" type="module"></script>
   <script src="plaza.js?v=20261031-performance" type="module"></script>
 </body>
 </html>

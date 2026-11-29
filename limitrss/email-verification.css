@@ -1,0 +1,11 @@
+/* Keep both existing registration surfaces; add one compact code/send row. */
+.limit-verification-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:10px}
+.limit-verification-row>input,.limit-verification-row>.auth_field{min-width:0}
+.limit-verification-row>button{min-height:48px;max-width:100%;padding:10px 14px;border:1px solid var(--border-strong,rgba(128,128,128,.25));border-radius:10px;background:var(--bg,transparent);color:var(--text,inherit);font:inherit;font-size:13px;white-space:nowrap;cursor:pointer}
+.limit-verification-row>button:disabled{opacity:.6;cursor:default}
+.limit-verification-status{font-size:12px;line-height:1.6;color:var(--text-3,inherit);overflow-wrap:anywhere;margin:8px 0 14px}
+.limit-verification-status:empty{display:none}
+#verification-field>label{display:block;font-size:14px;font-weight:600;margin:20px 0 10px}
+#auth_register_box .limit-verification-row>.auth_field{margin-bottom:0}
+#auth_register_box .limit-verification-status{margin-top:0}
+@media(max-width:360px){.limit-verification-row{grid-template-columns:minmax(0,1fr)}.limit-verification-row>button{justify-self:end}}

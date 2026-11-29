@@ -5,6 +5,18 @@ name = "limit-startup"
 # Pages 静态资源构建输出 (根目录 = 当前)
 pages_build_output_dir = "."
 
+# 普通变量随代码部署；不能只写在控制台，否则 Wrangler 部署会移除它们。
+# 密钥仍由 Cloudflare Secret 管理，绝不写入此文件。
+[vars]
+RESEND_FROM = "noreply@auth.demisse.cn"
+REGISTRATION_EMAIL_DAILY_LIMIT = "90"
+RESEND_VERIFY_TEMPLATE_ZH = "543fc162-b37b-4097-839b-c170d14543ec"
+RESEND_VERIFY_TEMPLATE_EN = "05b6d04e-a7f0-4083-a334-8d1067cf9c76"
+RESEND_RESET_TEMPLATE_ZH = "1ffe9a9f-1e87-436f-86ed-70d4aa72d907"
+RESEND_RESET_TEMPLATE_EN = "0ba7bc72-3c8c-4214-98a8-2b5454c2e207"
+
+
+
 # D1 数据库绑定
 [[d1_databases]]
 binding = "DB"
@@ -21,3 +33,4 @@ id = "6c19b13174d24705a21ac436c1ccc4cd"
 #   JWT_SECRET        - 32 位以上强随机串
 #   TURNSTILE_SECRET  - Cloudflare Turnstile secret key
 #   ALLOWED_ORIGIN    - 生产域 https://www.demisse.cn
+#   RESEND_API_KEY    - Resend Sending access API key（Secret）

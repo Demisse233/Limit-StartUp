@@ -4,8 +4,8 @@ export async function tokenHash(token){
 }
 export async function appSessionUser(token,env){
  if(!/^lr_app_[a-f0-9]{64}$/.test(token))return null;
- const row=await env.DB.prepare('SELECT u.id,u.email,s.client_id FROM app_sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.token_version=u.token_version').bind(await tokenHash(token)).first();
- return row?{id:row.id,email:row.email,clientId:row.client_id,appSession:true}:null;
+ const row=await env.DB.prepare('SELECT u.id,u.email,s.client_id,s.created_at FROM app_sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.token_version=u.token_version').bind(await tokenHash(token)).first();
+ return row?{id:row.id,email:row.email,clientId:row.client_id,appSession:true,authenticatedAt:row.created_at}:null;
 }
 export async function issueAppSession(user,env){
  const row=await env.DB.prepare('SELECT token_version FROM users WHERE id=?').bind(user.id).first();

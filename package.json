@@ -6,7 +6,10 @@
     "test:plaza": "node --test scripts/test-plaza.mjs scripts/test-plaza-manager.mjs scripts/test-plaza-community.mjs scripts/test-plaza-share.mjs",
     "build": "wrangler pages functions build functions --outfile .wrangler/pages-build/worker.js",
     "sync:limitrss": "node scripts/sync-limitrss.mjs",
-    "test:limitrss-update": "node --test scripts/test-limitrss-update.mjs"
+    "test:limitrss-update": "node --test scripts/test-limitrss-update.mjs",
+    "test:password-requirements": "node --test scripts/test-password-requirements.mjs",
+    "test:registration-verification": "node --test scripts/test-registration-verification.mjs",
+    "test:passport": "node --test scripts/test-passport-identities.mjs scripts/test-federated-passport.mjs scripts/test-passport-oauth.mjs scripts/test-passport-email-credentials.mjs scripts/test-passport-uid.mjs && node scripts/test-passport-d1-migration.mjs && python3 scripts/test-passport-identity-schema.py && python3 scripts/test-passport-credentials-migration.py"
   },
   "dependencies": {
     "fast-xml-parser": "^5.5.8"

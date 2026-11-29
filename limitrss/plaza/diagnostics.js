@@ -1,4 +1,4 @@
-import '../auth-diagnostics.js?v=20261027-email-check';
+import '../auth-diagnostics.js?v=20261119-resend';
 // A bounded, exportable diagnostic buffer; never store URLs, inputs or account data.
 const entries=[];
 export function diagnose(event,fields={}) {

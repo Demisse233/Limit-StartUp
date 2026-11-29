@@ -48,6 +48,26 @@ CREATE TABLE IF NOT EXISTS user_bookmarks (
   updated_at INTEGER NOT NULL,
   FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 );
+-- Additive migration. Existing accounts remain usable; no existing user is
+-- declared verified and no password/session/bookmark data is rewritten.
+CREATE TABLE IF NOT EXISTS registration_email_challenges (
+  email_key TEXT PRIMARY KEY,
+  challenge_id TEXT NOT NULL,
+  code_hash TEXT NOT NULL,
+  created_at INTEGER NOT NULL,
+  expires_at INTEGER NOT NULL,
+  next_send_at INTEGER NOT NULL,
+  attempts INTEGER NOT NULL DEFAULT 0,
+  sent INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS idx_registration_email_expiry ON registration_email_challenges(expires_at);
+CREATE TABLE IF NOT EXISTS registration_email_budgets (
+  scope_key TEXT PRIMARY KEY,
+  window_start INTEGER NOT NULL,
+  used INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_registration_email_budget_window ON registration_email_budgets(window_start);
+
 `;
 
 // 同步获取 JWT payload (从 request)
@@ -70,8 +90,8 @@ export async function getAuthUser(request, env, acceptedClient = null) {
   }
   // Resolve legacy JWT subjects only during numeric-ID migration compatibility.
   const row=await env.DB.prepare('SELECT id,email,token_version FROM users WHERE id=? OR id=(SELECT user_id FROM account_id_aliases WHERE legacy_id=?)').bind(payload.sub,payload.sub).first();
-  if(!row || (payload.tv && row.token_version !== payload.tv))return null;
-  return { id: row.id, email: row.email, jti: payload.jti };
+  if(!row || row.token_version !== (payload.tv ?? 1))return null;
+  return { id: row.id, email: row.email, jti: payload.jti, authenticatedAt: Number(payload.iat)*1000 };
 }
 
 // 解析 JSON body

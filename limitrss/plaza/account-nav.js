@@ -1,4 +1,4 @@
-import {openAccountDialog} from './account-dialogs.js?v=20261030';
+import {openAccountDialog} from './account-dialogs.js?v=20261125-bindings-layout';
 import {readToken,clearSession,authRequest} from './session.js';
 const $=id=>document.getElementById(id);
 const link=$('account-login'),profile=$('account-profile'),toggle=$('account-toggle'),menu=$('account-menu'),logout=$('account-logout'),manager=$('account-manager');

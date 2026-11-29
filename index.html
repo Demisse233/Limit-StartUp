@@ -5,7 +5,11 @@
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Limit Startup</title>
-    <script src="limitrss/auth-diagnostics.js?v=20261027-email-check" defer></script>
+    <script src="limitrss/auth-diagnostics.js?v=20261119-resend" defer></script>
+    <script src="limitrss/email-verification.js?v=20261119" defer></script>
+    <script src="limitrss/password-requirements.js?v=20261119" defer></script>
+    <link rel="stylesheet" href="limitrss/password-requirements.css?v=20261119">
+    <link rel="stylesheet" href="limitrss/email-verification.css?v=20261119">
     <link rel="preconnect" href="https://challenges.cloudflare.com" crossorigin>
     <link rel="dns-prefetch" href="https://fonts.googleapis.com">
     <link rel="dns-prefetch" href="https://fonts.gstatic.com">
@@ -75,6 +79,8 @@
         <label for="auth_register_email" class="auth_label">邮箱</label>
         <span class="auth_field_bar"></span>
       </div>
+      <div class="limit-verification-row"><div class="auth_field"><input type="text" class="auth_input glass-strong" id="auth_register_email_code" placeholder=" " inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6"><label for="auth_register_email_code" id="auth_register_email_code_label" class="auth_label">邮箱验证码</label><span class="auth_field_bar"></span></div><button type="button" id="auth_register_send_code" class="auth_link glass">发送验证码</button></div>
+      <p id="auth_register_code_status" class="limit-verification-status" role="status" aria-live="polite"></p>
       <div class="auth_field">
         <input type="text" class="auth_input glass-strong" id="auth_register_nickname" placeholder=" " autocomplete="nickname" maxlength="24">
         <label for="auth_register_nickname" class="auth_label">昵称 (1-24 位)</label>
@@ -84,11 +90,8 @@
         <input type="password" class="auth_input glass-strong" id="auth_register_password" placeholder=" " autocomplete="new-password">
         <label for="auth_register_password" class="auth_label">密码</label>
         <span class="auth_field_bar"></span>
-        <div class="auth_strength" id="auth_register_strength" hidden>
-          <div class="auth_strength_bar"><span class="auth_strength_fill"></span></div>
-          <span class="auth_strength_text">8-128 位, 至少 1 个字母和 1 个数字</span>
-        </div>
       </div>
+      <div id="auth_register_password_requirements"></div>
       <div class="auth_error" id="auth_register_error" hidden></div>
       <button type="button" class="auth_link" id="auth_register_diagnostics" hidden onclick="LimitRSSAuthDiagnostics.exportDiagnostics()">导出诊断记录</button>
       <div class="auth_turnstile">
@@ -462,7 +465,7 @@
 </article>
 <article class="changelog_version">
 <header class="changelog_version_head"><span class="changelog_version_tag">V4.19.1</span><span class="changelog_version_date">2026.11.01</span></header>
-<ul class="changelog_items"><li class="changelog_item changelog_item--improve"><span class="changelog_tag changelog_tag--improve">改进</span><span class="changelog_msg">LimitRSS 官网优先通过 CNB 提供各平台的安装包下载。</span></li><li class="changelog_item changelog_item--improve"><span class="changelog_tag changelog_tag--improve">改进</span><span class="changelog_msg">LimitRSS 官网的 iOS 下载入口改为通过 TestFlight 申请内测，版本以应用商店为准。</span></li></ul>
+<ul class="changelog_items"><li class="changelog_item changelog_item--new"><span class="changelog_tag changelog_tag--new">新增</span><span class="changelog_msg">通行证支持苹果、华为登录和绑定，沿用原账号及 UID；可在现有账号设置中验证邮箱并设置密码，支持各端与 Plaza 共用登录身份，登录页以品牌图标展示三方账号入口；账号绑定按邮箱、Apple、华为显示绑定状态，已注册身份需先注销原通行证才能绑定，支持更改邮箱、解绑及至少保留一种登录方式，按需验证邮箱和设置密码，绑定列表提供品牌图标与清晰的状态和操作分区。 在 iPhone 上绑定 Apple 后，可用同一个 Apple 账号登录 LimitRSS Plaza。</span></li><li class="changelog_item changelog_item--new"><span class="changelog_tag changelog_tag--new">新增</span><span class="changelog_msg">Limit 账号注册支持邮箱验证码与实时密码要求检查，密码为 8–16 位且需包含字母和数字，支持验证码重发与额度保护，验证邮件按页面语言使用中英文模板。</span></li><li class="changelog_item changelog_item--fix"><span class="changelog_tag changelog_tag--fix">修复</span><span class="changelog_msg">退出网页账号时仅结束当前会话，其他设备上的 LimitRSS 可继续使用。</span></li><li class="changelog_item changelog_item--improve"><span class="changelog_tag changelog_tag--improve">改进</span><span class="changelog_msg">LimitRSS 官网优先通过 CNB 提供各平台的安装包下载。</span></li><li class="changelog_item changelog_item--improve"><span class="changelog_tag changelog_tag--improve">改进</span><span class="changelog_msg">LimitRSS 官网的 iOS 下载入口改为通过 TestFlight 申请内测，版本以应用商店为准。</span></li></ul>
 </article>
 <article class="changelog_version">
 <header class="changelog_version_head"><span class="changelog_version_tag">V4.19.0</span><span class="changelog_version_date">2026.10.30</span></header>
@@ -3339,15 +3342,16 @@ async function apiFetch(path, opts) {
   var started = Date.now();
   var r;
   try { r = await fetch(API_BASE + path, Object.assign({}, opts, { headers: headers })); }
-  catch (error) { if (path === '/api/auth/register') window.LimitRSSAuthDiagnostics?.record('network', 0, Date.now() - started); throw error; }
+  catch (error) { if (path === '/api/auth/register' || path === '/api/auth/email-code') window.LimitRSSAuthDiagnostics?.record('network', 0, Date.now() - started, path === '/api/auth/email-code' ? 'email_code_result' : 'register_result'); throw error; }
   var ct = r.headers.get('content-type') || '';
   var data = ct.indexOf('application/json') >= 0 ? await r.json() : await r.text();
-  if (path === '/api/auth/register') window.LimitRSSAuthDiagnostics?.record(r.ok ? 'ok' : (data && data.error) || 'unavailable', r.status, Date.now() - started);
+  if (path === '/api/auth/register' || path === '/api/auth/email-code') window.LimitRSSAuthDiagnostics?.record(r.ok ? 'ok' : (data && data.error) || 'unavailable', r.status, Date.now() - started, path === '/api/auth/email-code' ? 'email_code_result' : 'register_result');
   if (!r.ok) {
     var msg = (data && data.message) ? data.message : (typeof data === 'string' ? data : ('HTTP ' + r.status));
     var err = new Error(msg);
     err.code = (data && data.error) ? data.error : ('http_' + r.status);
     err.status = r.status;
+    err.retryAfter = Number(r.headers.get('Retry-After')) || 0;
     throw err;
   }
   return data;
@@ -3491,7 +3495,7 @@ function evalPasswordStrength(pwd) {
 // 绑定密码输入实时强度反馈 (注册 + 改密)
 document.addEventListener('input', function (e) {
   var id = e.target && e.target.id;
-  if (id !== 'auth_register_password' && id !== 'auth_reset_new') return;
+  if (id !== 'auth_reset_new') return;
   var wrap = document.getElementById(id + '_strength') || document.getElementById(id === 'auth_register_password' ? 'auth_register_strength' : 'auth_reset_strength');
   if (!wrap) return;
   var pwd = e.target.value;
@@ -3608,24 +3612,45 @@ async function doLogin() {
   }
 }
 
+var rootEmailVerification;
+var rootPasswordRequirements;
+window.addEventListener('DOMContentLoaded', function () {
+  rootPasswordRequirements = LimitPasswordRequirements.mount({input: document.getElementById('auth_register_password'), container: document.getElementById('auth_register_password_requirements'), language: function () { return document.documentElement.lang.startsWith('en') ? 'en' : 'zh'; }});
+  rootEmailVerification = LimitEmailVerification.mount({
+    email: document.getElementById('auth_register_email'), code: document.getElementById('auth_register_email_code'),
+    send: document.getElementById('auth_register_send_code'), status: document.getElementById('auth_register_code_status'),
+    label: document.getElementById('auth_register_email_code_label'), request: apiFetch,
+    getCaptcha: function () { return readTurnstileToken('auth_register_box'); },
+    resetCaptcha: function () { resetTurnstileWidget('auth_register_box'); },
+    language: function () { return document.documentElement.lang.startsWith('en') ? 'en' : 'zh'; },
+    onClear: function () { document.getElementById('auth_register_error').hidden = true; document.getElementById('auth_register_diagnostics').hidden = true; },
+    onError: function (code) { showAuthError('auth_register_box', (LimitEmailVerification.copy[document.documentElement.lang.startsWith('en') ? 'en' : 'zh'][code] || LimitEmailVerification.copy[document.documentElement.lang.startsWith('en') ? 'en' : 'zh'].email_service_unavailable)); document.getElementById('auth_register_diagnostics').hidden = false; }
+  });
+});
+
 // ============== 注册 ==============
 async function doRegister() {
+  if (rootEmailVerification?.isSending() || document.getElementById('auth_register_submit').disabled) return;
   var email = document.getElementById('auth_register_email').value.trim();
+  var emailCode = document.getElementById('auth_register_email_code').value.trim();
+  if (!/^[0-9]{6}$/.test(emailCode)) { showAuthError('auth_register_box', LimitEmailVerification.copy[document.documentElement.lang.startsWith('en') ? 'en' : 'zh'].verification_required); return; }
   var nickname = document.getElementById('auth_register_nickname').value.trim();
   var password = document.getElementById('auth_register_password').value;
   if (!email || !password) { showAuthError('auth_register_box', '请填写邮箱和密码'); return; }
   if (!nickname) { showAuthError('auth_register_box', '请填写昵称'); return; }
   if (nickname.length > 24) { showAuthError('auth_register_box', '昵称不能超过 24 位'); return; }
-  if (password.length < 8 || !/[a-zA-Z]/.test(password) || !/\d/.test(password)) {
-    showAuthError('auth_register_box', '密码需 8-128 位, 含字母和数字');
+  if (!rootPasswordRequirements.isValid()) {
+    window.LimitRSSAuthDiagnostics?.record('weak_password',0,0);
+    showAuthError('auth_register_box', document.documentElement.lang.startsWith('en') ? 'Use 8–16 characters, including letters and numbers.' : '密码需 8–16 位，包含字母和数字。');
     return;
   }
   var turnstileToken = readTurnstileToken('auth_register_box');
   if (!turnstileToken) { showAuthError('auth_register_box', '请完成人机验证'); return; }
   var btn = document.getElementById('auth_register_submit');
   setSubmitLoading(btn, true);
+  rootEmailVerification?.setBusy(true);
   try {
-    var r = await apiFetch('/api/auth/register', { method: 'POST', body: { email: email, password: password, nickname: nickname, turnstileToken: turnstileToken } });
+    var r = await apiFetch('/api/auth/register', { method: 'POST', body: { email: email, emailCode: emailCode, password: password, nickname: nickname, turnstileToken: turnstileToken } });
     setToken(r.token);
     setStoredUser(r.user);
     setSubmitSuccess(btn);
@@ -3640,7 +3665,7 @@ async function doRegister() {
     resetTurnstileWidget('auth_register_box');
     showAuthError('auth_register_box', e.message || '注册失败');
     document.getElementById('auth_register_diagnostics').hidden = false;
-  }
+  } finally { rootEmailVerification?.setBusy(false); }
 }
 
 // ============== 改密码 (已登录, 需旧密码) ==============

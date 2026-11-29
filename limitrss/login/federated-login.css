@@ -1,0 +1,15 @@
+.passport-providers{display:grid;gap:12px;margin-top:20px}.passport-providers:has(>p:only-child){display:none}.passport-providers button,.passport-choice button{min-height:44px;padding:10px 16px;border:1px solid currentColor;border-radius:12px;background:transparent;color:inherit;cursor:pointer;font:inherit}.passport-providers p:empty{display:none}.passport-choice{width:min(420px,calc(100vw - 48px));max-height:85dvh;overflow:auto;border:1px solid #777;border-radius:20px;padding:24px;background:Canvas;color:CanvasText}.passport-choice::backdrop{background:#0008}.passport-choice form{display:grid;gap:12px;margin-block:20px}.passport-choice label{display:grid;gap:6px}.passport-choice input{box-sizing:border-box;width:100%;min-height:44px;border-radius:8px;border:1px solid #888;padding:10px;background:Canvas;color:CanvasText;font:inherit}
+
+.passport-merge-option{display:flex!important;align-items:flex-start;gap:10px;font-weight:400!important;line-height:1.5}.passport-merge-option input[type=checkbox]{flex:0 0 auto;width:16px;height:16px;min-height:16px;margin:3px 0 0}
+
+.passport-providers[hidden]{display:none}
+.passport-provider-divider{display:flex;align-items:center;gap:14px;color:var(--muted,#888);font-size:13px;line-height:1.5}
+.passport-provider-divider::before,.passport-provider-divider::after{content:"";height:1px;background:currentColor;opacity:.28;flex:1}
+.passport-provider-logos{display:flex;justify-content:center;align-items:center;gap:24px}
+.passport-providers .passport-provider-logo{display:flex;align-items:center;justify-content:center;width:48px;height:48px;min-height:48px;padding:0;border:0;border-radius:50%;color:inherit;background:transparent}
+.passport-provider-logo:hover{background:color-mix(in srgb,currentColor 8%,transparent)}
+.passport-provider-logo:focus-visible{outline:2px solid var(--accent,#3478f6);outline-offset:3px}
+.passport-provider-logo:disabled{opacity:.45;cursor:default}
+.passport-logo{display:block;flex:none;mask:center/contain no-repeat;-webkit-mask:center/contain no-repeat}
+.passport-logo-apple{width:28px;height:28px;background:currentColor;mask-image:url('../assets/passport-apple.svg');-webkit-mask-image:url('../assets/passport-apple.svg')}
+.passport-logo-huawei{width:34px;height:34px;background:#CF0A2C;mask-image:url('../assets/passport-huawei.svg');-webkit-mask-image:url('../assets/passport-huawei.svg')}

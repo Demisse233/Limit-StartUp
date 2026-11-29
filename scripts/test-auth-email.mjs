@@ -1,3 +1,4 @@
+import {issueCode} from './fixtures/registration-code.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
@@ -73,7 +74,7 @@ test('registration rejects bad addresses before storage; checks DNS only after C
    assert.ok(String(url).startsWith('https://cloudflare-dns.com/dns-query?'));dnsCalls++;
    return mode==='nx'?Response.json({Status:3}):mode==='outage'?Response.json({Status:2}):answer(15,'10 mx.registration.test.');
   });
-  const body={email:'reader@registration.test',password:'very-secret-password-123',nickname:'Reader',turnstileToken:'private-captcha-token'};
+  const body={email:'reader@registration.test',password:'PrivatePass123',nickname:'Reader',turnstileToken:'private-captcha-token'};
   const submit=(overrides={},language='en')=>register({env,request:new Request('https://site/api/auth/register',{method:'POST',headers:{'Accept-Language':language},body:JSON.stringify({...body,...overrides})})});
   for(const email of ['a..b@gmail.com','reader@mailinator.com','reader@sub.mailinator.com',{},['reader@gmail.com']])assert.equal((await submit({email})).status,400);
   assert.equal(dnsCalls,0);
@@ -81,7 +82,7 @@ test('registration rejects bad addresses before storage; checks DNS only after C
   mode='nx';let response=await submit();assert.equal(response.status,400);assert.equal((await response.json()).error,'invalid_email_domain');
   mode='outage';response=await submit();assert.equal(response.status,503);assert.equal((await response.json()).error,'email_check_unavailable');
   assert.equal((await DB.prepare('SELECT COUNT(*) AS n FROM users').first()).n,0);
-  mode='valid';response=await submit({email:' Reader@Registration.test '});assert.equal(response.status,200);assert.ok((await response.json()).token);assert.equal(response.headers.get('Cache-Control'),'no-store');
+  mode='valid';await issueCode(env,body.email);response=await submit({email:' Reader@Registration.test ',emailCode:'123456'});assert.equal(response.status,200);assert.ok((await response.json()).token);assert.equal(response.headers.get('Cache-Control'),'no-store');
   const calls=dnsCalls;assert.equal((await submit()).status,400);assert.equal(dnsCalls,calls);
   assert.equal((await login({env,request:new Request('https://site/api/auth/login',{method:'POST',body:JSON.stringify(body)})})).status,200);
   response=await submit({email:'reader@yopmail.com'},'zh-CN');assert.match((await response.json()).message,/临时邮箱/);

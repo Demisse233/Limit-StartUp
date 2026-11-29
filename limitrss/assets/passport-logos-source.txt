@@ -1,0 +1,4 @@
+Apple / Huawei vector marks: Simple Icons (CC0), retrieved 2026-11-21.
+https://github.com/simple-icons/simple-icons/blob/develop/icons/apple.svg
+https://github.com/simple-icons/simple-icons/blob/develop/icons/huawei.svg
+Trademarks belong to their respective owners. Paths and proportions preserved.

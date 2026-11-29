@@ -1,3 +1,4 @@
+import {issueCode} from './fixtures/registration-code.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {getPlatformProxy} from 'wrangler';
@@ -174,9 +175,10 @@ test('Plaza registration creates a StartUp account and enforces existing registr
  const {onRequestGet:me}=await import('../functions/api/auth/me.js');
  t.mock.method(globalThis,'fetch',async url=>String(url).includes('dns-query')?Response.json({Status:0,Answer:[{type:15,data:'10 mx.example.com.'}]}):Response.json({success:true}));
  const submit=(handler,body)=>handler({env,request:new Request('https://site/api/auth/register',{method:'POST',body:JSON.stringify(body)})});
- const body={email:'new-reader@example.com',nickname:'New reader',password:'local-password-123',turnstileToken:'test'};
+ const body={email:'new-reader@example.com',nickname:'New reader',password:'LocalPass123',turnstileToken:'test'};
  assert.equal((await submit(register,{...body,turnstileToken:''})).status,403);
  assert.equal((await submit(register,{...body,password:'short'})).status,400);
+ await issueCode(env,body.email);body.emailCode='123456';
  const response=await submit(register,body);assert.equal(response.status,200);assert.equal(response.headers.get('Cache-Control'),'no-store');const result=await response.json();assert.ok(result.token);
  const account=await DB.prepare('SELECT nickname,password_hash FROM users WHERE email=?').bind(body.email).first();assert.equal(account.nickname,body.nickname);assert.notEqual(account.password_hash,body.password);
  assert.equal((await submit(register,body)).status,400);

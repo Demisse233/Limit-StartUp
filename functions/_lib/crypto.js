@@ -49,12 +49,16 @@ export async function hashPassword(password, saltHex) {
 
 // 校验密码
 export async function verifyPassword(password, saltHex, expectedHash) {
-  const h = await hashPassword(password, saltHex);
+  // External-only passports have no password. Still derive a dummy hash so
+  // this path cannot authenticate with an empty/missing credential.
+  const configured = typeof saltHex === 'string' && /^[a-f0-9]{2,256}$/i.test(saltHex) && saltHex.length % 2 === 0 && typeof expectedHash === 'string' && /^[a-f0-9]{64}$/i.test(expectedHash);
+  const h = await hashPassword(password, configured ? saltHex : '0'.repeat(32));
+  expectedHash = configured ? expectedHash : '0'.repeat(64);
   // 常量时间比较
   if (h.length !== expectedHash.length) return false;
   let diff = 0;
   for (let i = 0; i < h.length; i++) diff |= h.charCodeAt(i) ^ expectedHash.charCodeAt(i);
-  return diff === 0;
+  return configured && diff === 0;
 }
 
 // JWT (HS256) - 纯 JS 实现
@@ -143,6 +147,11 @@ export function isValidEmail(email) {
 export function isValidPassword(pw) {
   if (typeof pw !== 'string' || pw.length < 8 || pw.length > 128) return false;
   return /[a-zA-Z]/.test(pw) && /\d/.test(pw);
+}
+
+// Registration uses the new 8–16 rule; existing login/reset passwords remain compatible.
+export function isValidRegistrationPassword(pw) {
+  return isValidPassword(pw) && pw.length <= 16;
 }
 
 // 生成 UUID

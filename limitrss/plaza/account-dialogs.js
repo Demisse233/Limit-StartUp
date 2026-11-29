@@ -1,3 +1,4 @@
+import './account-methods.js?v=20261125-bindings-layout';
 import {diagnose} from './diagnostics.js';
 import {confirmAvatarRemoval,setupAccountDeletion} from './account-danger.js?v=20261030';
 import {authRequest,clearSession} from './session.js';

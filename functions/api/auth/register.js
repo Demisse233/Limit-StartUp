@@ -1,7 +1,8 @@
+import {validateRegistrationCode,insertVerifiedAccount,verificationMessage,verificationLog,registrationLanguage} from '../../_lib/registration-email.js';
 import {allocateAccountId} from '../../_lib/account-id.js';
 import {isValidNickname} from '../../_lib/account-nickname.js';
 // POST /api/auth/register
-import { hashPassword, genSalt, normalizeEmail, isValidPassword, signJwt } from '../../_lib/crypto.js';
+import { hashPassword, genSalt, normalizeEmail, isValidRegistrationPassword, signJwt } from '../../_lib/crypto.js';
 import { screenEmailFormat, checkEmailDomain, emailCheckMessage } from '../../_lib/email-validation.js';
 
 
@@ -28,7 +29,7 @@ async function register(context) {
     console.log(JSON.stringify({module:'auth',event:'register_email_check',code:screening.code,reason:screening.reason,durationMs:0}));
     return err(screening.code, emailCheckMessage(screening.code, request), 400, env);
   }
-  if (!isValidPassword(password)) return err('weak_password', '密码需 8-128 位, 含字母和数字', 400, env);
+  if (!isValidRegistrationPassword(password)) return err('weak_password', registrationLanguage(request)==='en'?'Use 8–16 characters, including letters and numbers.':'密码需 8–16 位，包含字母和数字。', 400, env);
   if (!isValidNickname(nickname)) return err('invalid_nickname', '昵称需 1-24 位, 不能全空白', 400, env);
 
   // 2) Turnstile 验证
@@ -45,15 +46,19 @@ async function register(context) {
   console.log(JSON.stringify({module:'auth',event:'register_email_check',code:domainCheck.code||'ok',reason:domainCheck.reason,cache:domainCheck.cache,durationMs:domainCheck.durationMs}));
   if (!domainCheck.ok) return err(domainCheck.code, emailCheckMessage(domainCheck.code, request), domainCheck.code === 'email_check_unavailable' ? 503 : 400, env);
 
+  const verificationStarted=Date.now();
+  const verification=await validateRegistrationCode(env,email,body.emailCode);
+  verificationLog('registration_email_verify_result',verification.ok?'ok':verification.code,verificationStarted);
+  if(!verification.ok)return err(verification.code,verificationMessage(verification.code,request),400,env);
+
   const id = await allocateAccountId(env);
   const salt = genSalt();
   const passwordHash = await hashPassword(password, salt);
   const now = Date.now();
 
   try {
-    await env.DB.prepare(
-      'INSERT INTO users (id, email, password_salt, password_hash, nickname, prefs_json, created_at, updated_at, last_login_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)'
-    ).bind(id, email, salt, passwordHash, nickname, '{}', now, now, now).run();
+    const inserted=await insertVerifiedAccount(env,verification,{id,email,salt,passwordHash,nickname},now);
+    if(!inserted)return err('verification_expired',verificationMessage('verification_expired',request),400,env);
   } catch (e) {
     if (String(e.message).includes('UNIQUE')) return err('email_already_used', '该邮箱已注册', 400, env);
     throw e;
