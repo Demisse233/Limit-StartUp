@@ -43,11 +43,131 @@
              data-changelog-src="./notes/changelog.md"
              data-changelog-fallback="./data/changelog.json">
           <!-- changelog:start -->
-          <!-- V0.7.0 -->
+          <!-- V0.9.0 -->
           <article class="changelog-entry glass reveal">
             <header class="changelog-head">
+              <h2 class="changelog-version">V0.9.0</h2>
+              <span class="changelog-date">2026 年 11 月 29 日</span>
+            </header>
+
+            <!-- 通用更新 -->
+            <div class="changelog-platform">
+              <div class="platform-badge platform-badge--general">
+                <img src="./assets/logo-general.svg" alt="" />
+                <span>通用更新</span>
+              </div>
+              <ul class="changelog-changes">
+                <li><strong class="kind-new">新增</strong> 新增第三方账号直接登录以及账号绑定功能，支持绑定邮箱、苹果账号、华为账号。</li>
+                <li><strong class="kind-new">新增</strong> 新增统计功能，登录账号后，可以统计该账号下所有设备的总共阅读天数、文章数、时长、分享订阅源数量以及订阅源被使用次数</li>
+                <li><strong class="kind-change">优化</strong> 优化各端阅读页选中菜单实现方式</li>
+                <li><strong class="kind-change">优化</strong> 优化账号注册流程</li>
+                <li><strong class="kind-change">优化</strong> 部分提示优化为 toast 显示</li>
+                <li><strong class="kind-change">优化</strong> 优化部分页面 UI 显示</li>
+                <li><strong class="kind-change">优化</strong> 优化查词界面 UI 布局</li>
+              </ul>
+            </div>
+
+            <!-- Windows -->
+            <div class="changelog-platform">
+              <div class="platform-badge platform-badge--windows">
+                <img src="./assets/logo-windows.png" alt="" />
+                <span>Windows</span>
+              </div>
+              <ul class="changelog-changes">
+                <li><strong class="kind-fix">修复</strong> 修复深色模式下部分页面字体颜色错误问题</li>
+              </ul>
+            </div>
+
+            <!-- macOS 段 -->
+            <div class="changelog-platform">
+              <div class="platform-badge platform-badge--mac">
+                <img src="./assets/logo-macos.png" alt="" />
+                <span>macOS</span>
+              </div>
+              <ul class="changelog-changes">
+                <li><strong class="kind-new">新增</strong> 查词功能新增调用系统词典</li>
+              </ul>
+            </div>
+
+            <!-- iOS -->
+            <div class="changelog-platform">
+              <div class="platform-badge platform-badge--ios">
+                <img src="./assets/logo-ios.png" alt="" />
+                <span>iOS</span>
+              </div>
+              <ul class="changelog-changes">
+                <li><strong class="kind-new">新增</strong> 新增本地 Apple intelligence 模型调用（需要设备支持Apple智能且本地模型可用）</li>
+                <li><strong class="kind-new">新增</strong> 云同步新增 iCloud 同步，可与 webdav 同时打开</li>
+                <li><strong class="kind-new">新增</strong> 查词功能新增调用系统词典</li>
+                <li><strong class="kind-change">优化</strong> 更多操作优化反馈效果，增加震动触感</li>
+              </ul>
+            </div>
+
+            <!-- Android -->
+            <div class="changelog-platform">
+              <div class="platform-badge platform-badge--android">
+                <img src="./assets/logo-android.png" alt="" />
+                <span>Android</span>
+              </div>
+              <ul class="changelog-changes">
+                <li><strong class="kind-fix">修复</strong> 修复安卓15系统以下设备状态栏和小横条不沉浸问题</li>
+              </ul>
+            </div>
+          </article>
+
+          <!-- V0.8.0 -->
+          <article class="changelog-entry glass reveal" style="--rd:0.08s">
+            <header class="changelog-head">
+              <h2 class="changelog-version">V0.8.0</h2>
+              <span class="changelog-date">2026 年 11 月 11 日</span>
+            </header>
+
+            <!-- 通用更新 -->
+            <div class="changelog-platform">
+              <div class="platform-badge platform-badge--general">
+                <img src="./assets/logo-general.svg" alt="" />
+                <span>通用更新</span>
+              </div>
+              <ul class="changelog-changes">
+                <li><strong class="kind-new">新增</strong> 新增 TTS 朗读功能，支持后台朗读文章内容</li>
+                <li><strong class="kind-change">优化</strong> 优化文章筛选后显示为空情况下的描述文字</li>
+                <li><strong class="kind-change">优化</strong> 优化订阅源的刷新逻辑</li>
+                <li><strong class="kind-change">优化</strong> 优化 AI 日报及 AI 翻译的显示效果</li>
+                <li><strong class="kind-change">优化</strong> 优化网络添加页面 UI</li>
+                <li><strong class="kind-fix">修复</strong> 修复移动端生成 AI 日报后，点击文章图标跳转浏览器的问题</li>
+                <li><strong class="kind-fix">修复</strong> 修复移动端部分输入框唤起键盘后被遮挡问题</li>
+              </ul>
+            </div>
+
+            <!-- iOS -->
+            <div class="changelog-platform">
+              <div class="platform-badge platform-badge--ios">
+                <img src="./assets/logo-ios.png" alt="" />
+                <span>iOS</span>
+              </div>
+              <ul class="changelog-changes">
+                <li><strong class="kind-fix">修复</strong> 修复iOS27.3 下，iPhone 部分布局与 iPhone duo 布局相互冲突问题</li>
+                <li><strong class="kind-change">优化</strong> 优化iPhone duo 部分页面布局</li>
+              </ul>
+            </div>
+
+            <!-- HarmonyOS -->
+            <div class="changelog-platform">
+              <div class="platform-badge platform-badge--harmony">
+                <img src="./assets/logo-harmony.png" alt="" />
+                <span>HarmonyOS</span>
+              </div>
+              <ul class="changelog-changes">
+                <li><strong class="kind-fix">修复</strong> 修复折叠屏部分页面导致布局错乱问题</li>
+              </ul>
+            </div>
+          </article>
+
+          <!-- V0.7.0 -->
+          <article class="changelog-entry glass reveal" style="--rd:0.16s">
+            <header class="changelog-head">
               <h2 class="changelog-version">V0.7.0</h2>
-              <span class="changelog-date">2026 年 10 月 29 日</span>
+              <span class="changelog-date">2026 年 11 月 2 日</span>
             </header>
 
             <!-- 通用更新 -->
@@ -59,6 +179,8 @@
               <ul class="changelog-changes">
                 <li><strong class="kind-new">新增</strong> 新增 Limit 账号登录功能</li>
                 <li><strong class="kind-new">新增</strong> 新增特别关心订阅源通知显示订阅源图标功能（部分系统不支持）</li>
+                <li><strong class="kind-change">优化</strong> 优化了检查更新按钮的显示效果和动画</li>
+                <li><strong class="kind-change">优化</strong> 优化了电脑端和平板端左侧订阅栏的显示效果</li>
                 <li><strong class="kind-fix">修复</strong> 修复了数据库报错问题</li>
                 <li><strong class="kind-fix">修复</strong> 修复已经超出清理时间的文章可能还会再次显示的问题</li>
               </ul>
@@ -74,6 +196,7 @@
                 <li><strong class="kind-new">新增</strong> 新增适配 iPhone Duo，增加了专门设计的折叠屏布局</li>
                 <li><strong class="kind-change">优化</strong> 优化了视频组件在阅读页中的显示效果</li>
                 <li><strong class="kind-change">优化</strong> 优化了视频播放时在灵动岛和锁屏界面的正在播放控件中显示的信息</li>
+                <li><strong class="kind-fix">修复</strong> 修复文章列表长按后立刻切到其他页面时会短暂显示出刚才长按的内容的问题，订阅源页面长按后切页面也会发生同样问题</li>
               </ul>
             </div>
 
@@ -87,10 +210,22 @@
                 <li><strong class="kind-fix">修复</strong> 修复弹窗动画不一致问题</li>
               </ul>
             </div>
+
+            <!-- HarmonyOS -->
+            <div class="changelog-platform">
+              <div class="platform-badge platform-badge--harmony">
+                <img src="./assets/logo-harmony.png" alt="" />
+                <span>HarmonyOS</span>
+              </div>
+              <ul class="changelog-changes">
+                <li><strong class="kind-new">新增</strong> 新增专门设计的折叠屏布局</li>
+                <li><strong class="kind-fix">修复</strong> 修复折叠屏再改变折叠状态后，应用当前状态无法保留问题</li>
+              </ul>
+            </div>
           </article>
 
           <!-- V0.6.0 -->
-          <article class="changelog-entry glass reveal" style="--rd:0.08s">
+          <article class="changelog-entry glass reveal" style="--rd:0.24s">
             <header class="changelog-head">
               <h2 class="changelog-version">V0.6.0</h2>
               <span class="changelog-date">2026 年 10 月 23 日</span>
@@ -180,7 +315,7 @@
           </article>
 
           <!-- V0.5.0 -->
-          <article class="changelog-entry glass reveal" style="--rd:0.16s">
+          <article class="changelog-entry glass reveal" style="--rd:0.32s">
             <header class="changelog-head">
               <h2 class="changelog-version">V0.5.0</h2>
               <span class="changelog-date">2026 年 10 月 11 日</span>
@@ -269,7 +404,7 @@
           </article>
 
           <!-- V0.4.0 -->
-          <article class="changelog-entry glass reveal" style="--rd:0.24s">
+          <article class="changelog-entry glass reveal" style="--rd:0.40s">
             <header class="changelog-head">
               <h2 class="changelog-version">V0.4.0</h2>
               <span class="changelog-date">2026 年 10 月 5 日</span>
@@ -349,7 +484,7 @@
           </article>
 
           <!-- V0.3.0 -->
-          <article class="changelog-entry glass reveal" style="--rd:0.32s">
+          <article class="changelog-entry glass reveal" style="--rd:0.48s">
             <header class="changelog-head">
               <h2 class="changelog-version">V0.3.0</h2>
               <span class="changelog-date">2026 年 10 月 3 日</span>
@@ -425,7 +560,7 @@
           </article>
 
           <!-- V0.2.0 -->
-          <article class="changelog-entry glass reveal" style="--rd:0.40s">
+          <article class="changelog-entry glass reveal" style="--rd:0.56s">
             <header class="changelog-head">
               <h2 class="changelog-version">V0.2.0</h2>
               <span class="changelog-date">2026 年 9 月 27 日</span>
@@ -458,7 +593,7 @@
           </article>
 
           <!-- V0.1.0 -->
-          <article class="changelog-entry glass reveal" style="--rd:0.48s">
+          <article class="changelog-entry glass reveal" style="--rd:0.64s">
             <header class="changelog-head">
               <h2 class="changelog-version">V0.1.0</h2>
               <span class="changelog-date">2026 年 9 月 1 日</span>
@@ -538,13 +673,101 @@
 >
 > 
 
-## V0.7.0 · 2026-10-29
+## V0.9.0-2026.11.29
+
+#### 通用更新
+
+【新增】新增第三方账号直接登录以及账号绑定功能，支持绑定邮箱、苹果账号、华为账号。
+
+【新增】新增统计功能，登录账号后，可以统计该账号下所有设备的总共阅读天数、文章数、时长、分享订阅源数量以及订阅源被使用次数
+
+【优化】优化各端阅读页选中菜单实现方式
+
+【优化】优化账号注册流程
+
+【优化】部分提示优化为 toast 显示
+
+【优化】优化部分页面 UI 显示
+
+【优化】优化查词界面 UI 布局
+
+#### Windows
+
+【修复】修复深色模式下部分页面字体颜色错误问题
+
+#### MacOS
+
+【新增】查词功能新增调用系统词典
+
+#### iOS
+
+【新增】新增本地 Apple intelligence 模型调用（需要设备支持Apple智能且本地模型可用）
+
+【新增】云同步新增 iCloud 同步，可与 webdav 同时打开
+
+【新增】查词功能新增调用系统词典
+
+【优化】更多操作优化反馈效果，增加震动触感
+
+#### Android
+
+【修复】修复安卓15系统以下设备状态栏和小横条不沉浸问题
+
+#### HarmonyOS
+
+
+
+## V0.8.0-2026.11.11
+
+#### 通用更新
+
+【新增】新增 TTS 朗读功能，支持后台朗读文章内容
+
+【优化】优化文章筛选后显示为空情况下的描述文字
+
+【优化】优化订阅源的刷新逻辑
+
+【优化】优化 AI 日报及 AI 翻译的显示效果
+
+【优化】优化网络添加页面 UI
+
+【修复】修复移动端生成 AI 日报后，点击文章图标跳转浏览器的问题
+
+【修复】修复移动端部分输入框唤起键盘后被遮挡问题
+
+#### Windows
+
+
+
+#### MacOS
+
+
+
+#### iOS
+
+【修复】修复iOS27.3 下，iPhone 部分布局与 iPhone duo 布局相互冲突问题
+
+【优化】优化iPhone duo 部分页面布局
+
+#### Android
+
+
+
+#### HarmonyOS
+
+【修复】修复折叠屏部分页面导致布局错乱问题
+
+## V0.7.0-2026-11-02
 
 #### 通用更新
 
 【新增】新增 Limit 账号登录功能
 
 【新增】新增特别关心订阅源通知显示订阅源图标功能（部分系统不支持）
+
+【优化】优化了检查更新按钮的显示效果和动画
+
+【优化】优化了电脑端和平板端左侧订阅栏的显示效果
 
 【修复】修复了数据库报错问题
 
@@ -566,13 +789,17 @@
 
 【优化】优化了视频播放时在灵动岛和锁屏界面的正在播放控件中显示的信息
 
+【修复】修复文章列表长按后立刻切到其他页面时会短暂显示出刚才长按的内容的问题，订阅源页面长按后切页面也会发生同样问题
+
 #### Android
 
 【修复】修复弹窗动画不一致问题
 
 #### HarmonyOS
 
+【新增】新增专门设计的折叠屏布局
 
+【修复】修复折叠屏再改变折叠状态后，应用当前状态无法保留问题
 
 ## V0.6.0-2026.10.23
 

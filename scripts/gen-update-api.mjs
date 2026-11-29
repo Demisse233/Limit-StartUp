@@ -25,6 +25,8 @@ import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { releasePageForVersion, resolvePackage } from '../limitrss/src/downloads.mjs';
+
 const rootArg = process.argv.indexOf('--root');
 const ROOT = rootArg >= 0 ? resolve(process.argv[rootArg + 1]) : resolve(dirname(fileURLToPath(import.meta.url)), '../limitrss');
 const CHANGELOG = resolve(ROOT, 'data/changelog.json');
@@ -108,16 +110,9 @@ export function buildPayload(changelog, downloads, baseUrl) {
   // 规则：优先用最新版；最新版没有该平台的包时，退回「清单里最新的有包版本」。
   const platforms = {};
   for (const key of Object.keys(PLATFORM_LABELS)) {
-    let file = null;
-    let fileVersion = null;
-    for (const ver of Object.keys(pkgVersions)) {
-      const files = pkgVersions[ver] || {};
-      if (files[key]) {
-        file = files[key];
-        fileVersion = ver;
-        break;
-      }
-    }
+    const hit = resolvePackage(downloads, key);
+    const file = hit?.fileName ?? null;
+    const fileVersion = hit?.version ?? null;
     const isLatest = fileVersion === latest;
     platforms[key] = {
       label: PLATFORM_LABELS[key],
@@ -125,14 +120,9 @@ export function buildPayload(changelog, downloads, baseUrl) {
       available: Boolean(file),
       // 只有正好是当前最新版时，才算"可更新到最新版"
       upToDateWithLatest: isLatest,
-      downloadUrl: file
-        ? `https://github.com/${repo}/releases/download/v${fileVersion}/${file}`
-        : null,
+      downloadUrl: hit?.url ?? null,
       fileName: file,
-      // 该平台对应的 Release 页面确实存在（避免客户端点进 404）
-      releasePage: file
-        ? `https://github.com/${repo}/releases/tag/v${fileVersion}`
-        : null,
+      releasePage: hit?.releasePage ?? null,
       // ▸ 固定不变的地址（内容随发版更新，客户端可长期写死这一条）
       //   客户端不必自己拼版本号与文件名，直接请求它即可拿到最新下载地址。
       stableJson: `${baseUrl}/api/download/${key}.json`,
@@ -178,7 +168,7 @@ export function buildPayload(changelog, downloads, baseUrl) {
       downloads: `${baseUrl}/`,
       releasePage: `https://github.com/${repo}/releases`,
       // 一定存在的 Release 页面（若最新版还没建 Release，则指向有包的最新版本）
-      releasePageForVersion: `https://github.com/${repo}/releases/tag/v${releaseVersion}`,
+      releasePageForVersion: releasePageForVersion(downloads, releaseVersion),
       // 最新版是否已建 Release。false 表示"有新版但包还没传"。
       latestReleaseExists,
       // ▸ 下载清单汇总入口：一次拿到所有平台的可用版本与下载地址。

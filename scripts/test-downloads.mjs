@@ -32,13 +32,31 @@ test('cache avoids GitHub requests; upstream failure falls back only to public s
     context.env.RL.get=async key=>key.endsWith(':retry') ? null : stale;
     context.env.RL.put=async()=>{};
     assert.equal((await loadManifest(context)).stale,true);
-    assert.equal(requests,1);
+    assert.equal(requests,2);
     context.env.RL=undefined;
     context.env.ASSETS={fetch:async()=>new Response(JSON.stringify(manifest))};
     assert.equal((await loadManifest(context)).repo,RELEASE_REPO);
     context.env.ASSETS={fetch:async()=>new Response(JSON.stringify({...manifest,repo:'Demisse233/LimitRSS_Client'}))};
     await assert.rejects(()=>loadManifest(context),/Public download snapshot unavailable/);
   } finally {globalThis.fetch=original;}
+});
+test('CNB serves the latest published packages and GitHub fills missing versions and architectures', () => {
+  const cnbRelease = (version, suffixes) => ({
+    ...release(version, suffixes),
+    assets: release(version, suffixes).assets.map(asset => ({
+      name: asset.name, size: asset.size, browser_download_url: 'https://cnb.cool/download',
+    })),
+  });
+  const github = [release('0.9.0',['Windows-x64.exe']), release('0.8.0',six)];
+  const cnb = [cnbRelease('0.9.0',['Windows-x64.exe', 'Android.apk']),
+    {...cnbRelease('1.0.0',six), draft: true}];
+  const manifest = releaseManifest(github, new Date(), cnb);
+  assert.deepEqual(Object.keys(manifest.versions), ['0.9.0','0.8.0']);
+  assert.match(resolvePackage(manifest,'android').url, /^https:\/\/cnb\.cool\/.*\/v0\.9\.0\/LimitRSS-0\.9\.0-Android\.apk$/);
+  assert.match(resolvePackage(manifest,'windows','x64').fallbackUrl, /^https:\/\/github\.com\//);
+  assert.match(resolvePackage(manifest,'windows','arm64').url, /^https:\/\/github\.com\/.*\/v0\.8\.0\//);
+  const partial = releaseManifest(null, new Date(), cnb, manifest);
+  assert.deepEqual(partial.versions, manifest.versions);
 });
 test('invalid architecture is rejected and HEAD does not return a body', async()=>{
   const manifest=releaseManifest([release('0.5.0',six)]);

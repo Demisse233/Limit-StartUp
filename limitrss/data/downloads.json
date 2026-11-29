@@ -1,7 +1,27 @@
 {
   "repo": "Demisse233/LimitRSS_Releases",
-  "generatedAt": "2026-10-30T15:31:56.583Z",
+  "generatedAt": "2026-11-29T13:15:23.404Z",
   "versions": {
+    "0.9.0": {
+      "mac-arm64": "LimitRSS-0.9.0-macOS-arm64.dmg",
+      "mac-x86_64": "LimitRSS-0.9.0-macOS-x86_64.dmg",
+      "windows-x64": "LimitRSS-0.9.0-Windows-x64.exe",
+      "windows-arm64": "LimitRSS-0.9.0-Windows-arm64.exe",
+      "ios": "LimitRSS-0.9.0-iOS.ipa",
+      "android": "LimitRSS-0.9.0-Android.apk",
+      "mac": "LimitRSS-0.9.0-macOS-arm64.dmg",
+      "windows": "LimitRSS-0.9.0-Windows-x64.exe"
+    },
+    "0.7.0": {
+      "mac-arm64": "LimitRSS-0.7.0-macOS-arm64.dmg",
+      "mac-x86_64": "LimitRSS-0.7.0-macOS-x86_64.dmg",
+      "windows-x64": "LimitRSS-0.7.0-Windows-x64.exe",
+      "windows-arm64": "LimitRSS-0.7.0-Windows-arm64.exe",
+      "ios": "LimitRSS-0.7.0-iOS.ipa",
+      "android": "LimitRSS-0.7.0-Android.apk",
+      "mac": "LimitRSS-0.7.0-macOS-arm64.dmg",
+      "windows": "LimitRSS-0.7.0-Windows-x64.exe"
+    },
     "0.5.0": {
       "mac-arm64": "LimitRSS-0.5.0-macOS-arm64.dmg",
       "mac-x86_64": "LimitRSS-0.5.0-macOS-x86_64.dmg",
@@ -11,6 +31,42 @@
       "android": "LimitRSS-0.5.0-Android.apk",
       "mac": "LimitRSS-0.5.0-macOS-arm64.dmg",
       "windows": "LimitRSS-0.5.0-Windows-x64.exe"
+    }
+  },
+  "providers": {
+    "github": {
+      "0.7.0": {
+        "mac-arm64": "LimitRSS-0.7.0-macOS-arm64.dmg",
+        "mac-x86_64": "LimitRSS-0.7.0-macOS-x86_64.dmg",
+        "windows-x64": "LimitRSS-0.7.0-Windows-x64.exe",
+        "windows-arm64": "LimitRSS-0.7.0-Windows-arm64.exe",
+        "ios": "LimitRSS-0.7.0-iOS.ipa",
+        "android": "LimitRSS-0.7.0-Android.apk",
+        "mac": "LimitRSS-0.7.0-macOS-arm64.dmg",
+        "windows": "LimitRSS-0.7.0-Windows-x64.exe"
+      },
+      "0.5.0": {
+        "mac-arm64": "LimitRSS-0.5.0-macOS-arm64.dmg",
+        "mac-x86_64": "LimitRSS-0.5.0-macOS-x86_64.dmg",
+        "windows-x64": "LimitRSS-0.5.0-Windows-x64.exe",
+        "windows-arm64": "LimitRSS-0.5.0-Windows-arm64.exe",
+        "ios": "LimitRSS-0.5.0-iOS.ipa",
+        "android": "LimitRSS-0.5.0-Android.apk",
+        "mac": "LimitRSS-0.5.0-macOS-arm64.dmg",
+        "windows": "LimitRSS-0.5.0-Windows-x64.exe"
+      }
+    },
+    "cnb": {
+      "0.9.0": {
+        "mac-arm64": "LimitRSS-0.9.0-macOS-arm64.dmg",
+        "mac-x86_64": "LimitRSS-0.9.0-macOS-x86_64.dmg",
+        "windows-x64": "LimitRSS-0.9.0-Windows-x64.exe",
+        "windows-arm64": "LimitRSS-0.9.0-Windows-arm64.exe",
+        "ios": "LimitRSS-0.9.0-iOS.ipa",
+        "android": "LimitRSS-0.9.0-Android.apk",
+        "mac": "LimitRSS-0.9.0-macOS-arm64.dmg",
+        "windows": "LimitRSS-0.9.0-Windows-x64.exe"
+      }
     }
   }
 }

@@ -31,6 +31,8 @@ import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { RELEASE_REPO, resolvePackage } from '../limitrss/src/downloads.mjs';
+
 const rootArg = process.argv.indexOf('--root');
 const ROOT = rootArg >= 0 ? resolve(process.argv[rootArg + 1]) : resolve(dirname(fileURLToPath(import.meta.url)), '../limitrss');
 const DOWNLOADS = resolve(ROOT, 'data/downloads.json');
@@ -53,32 +55,8 @@ const PLATFORMS = [
   { key: 'harmony', label: 'HarmonyOS', ext: '.hap' },
 ];
 
-/** GitHub Release 资产地址 */
-export function assetUrl(repo, version, fileName) {
-  return `https://github.com/${repo}/releases/download/v${version}/${fileName}`;
-}
-
-/**
- * 从清单里解析「某平台最新的、确实有包的版本」。
- * 规则必须与 script.js 里的 resolveDownloadEntry 完全一致。
- */
-export function resolveDownload(versions, key, repo) {
-  if (!versions || !key) return null;
-  for (const ver of Object.keys(versions)) {
-    const files = versions[ver] || {};
-    if (files[key]) {
-      return {
-        version: ver,
-        fileName: files[key],
-        url: assetUrl(repo, ver, files[key]),
-      };
-    }
-  }
-  return null;
-}
-
-export function buildPlatformPayload(key, label, versions, repo, latestVersion) {
-  const hit = resolveDownload(versions, key, repo);
+export function buildPlatformPayload(key, label, manifest, latestVersion) {
+  const hit = resolvePackage(manifest, key);
   return {
     schemaVersion: 1,
     generatedAt: new Date().toISOString(),
@@ -88,14 +66,14 @@ export function buildPlatformPayload(key, label, versions, repo, latestVersion) 
     available: Boolean(hit),
     version: hit ? hit.version : null,
     fileName: hit ? hit.fileName : null,
-    // 客户端拿这个地址去下载；GitHub 会 302 到最终文件并带 attachment 头
     url: hit ? hit.url : null,
     // 该平台的包是否已跟上更新日志的最新版本
     upToDateWithLatest: hit ? hit.version === latestVersion : false,
     // 若还不是最新版，这里说明差在哪个版本
     latestVersion: latestVersion || null,
     // 该版本对应的 Release 页面（一定存在）
-    releasePage: hit ? `https://github.com/${repo}/releases/tag/v${hit.version}` : null,
+    releasePage: hit?.releasePage ?? null,
+    fallbackUrl: hit?.fallbackUrl ?? null,
     // 兜底入口
     changelog: `${BASE_URL}/changelog`,
     downloads: `${BASE_URL}/`,
@@ -108,8 +86,7 @@ function main() {
     process.exit(1);
   }
   const downloads = JSON.parse(readFileSync(DOWNLOADS, 'utf8'));
-  const repo = downloads.repo || 'Demisse233/LimitRSS_Releases';
-  const versions = downloads.versions || {};
+  const repo = downloads.repo || RELEASE_REPO;
 
   let latestVersion = null;
   if (existsSync(CHANGELOG)) {
@@ -121,7 +98,7 @@ function main() {
 
   const summary = [];
   for (const { key, label } of PLATFORMS) {
-    const payload = buildPlatformPayload(key, label, versions, repo, latestVersion);
+    const payload = buildPlatformPayload(key, label, downloads, latestVersion);
     writeFileSync(
       resolve(OUT_DIR, `${key}.json`),
       JSON.stringify(payload, null, 2) + '\n',

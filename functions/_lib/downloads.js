@@ -1,5 +1,5 @@
-import { RELEASE_REPO, PLATFORM_VARIANTS, releaseManifest, resolvePackage } from '../../limitrss/src/downloads.mjs';
-const KEY = 'limitrss:public-releases:v1';
+import { RELEASE_REPO, PLATFORM_VARIANTS, fetchReleaseSources, releaseManifest, resolvePackage } from '../../limitrss/src/downloads.mjs';
+const KEY = 'limitrss:public-releases:v2';
 const RETRY_KEY = `${KEY}:retry`;
 let pending;
 export async function loadManifest(context) {
@@ -9,26 +9,30 @@ export async function loadManifest(context) {
   if (saved && await env.RL?.get(RETRY_KEY)) return {...saved, stale: true};
   if (!pending) pending = (async () => {
     const started = Date.now();
+    async function snapshot() {
+      if (saved) return saved;
+      const fallback = await env.ASSETS.fetch(new Request(new URL('/limitrss/data/downloads.json', request.url)));
+      const manifest = await fallback.json();
+      if (manifest.repo !== RELEASE_REPO) throw new Error('Public download snapshot unavailable');
+      return manifest;
+    }
     try {
-      const response = await fetch(`https://api.github.com/repos/${RELEASE_REPO}/releases?per_page=100`, {
-        headers: {Accept: 'application/vnd.github+json', 'User-Agent': 'LimitRSS-downloads'},
-        signal: AbortSignal.timeout(8000),
-      });
-      if (!response.ok) throw new Error(`GitHub HTTP ${response.status}`);
-      const manifest = releaseManifest(await response.json());
+      const [github, cnb] = await fetchReleaseSources();
+      if (github.status === 'rejected' && cnb.status === 'rejected') {
+        throw new Error('Both public release sources are unavailable');
+      }
+      const partial = github.status === 'rejected' || cnb.status === 'rejected';
+      const previous = partial ? await snapshot().catch(() => undefined) : undefined;
+      const manifest = releaseManifest(github.value, new Date(), cnb.value ?? null, previous);
       if (!Object.keys(manifest.versions).length) throw new Error('No published installers');
       await env.RL?.put(KEY, JSON.stringify(manifest), {expirationTtl: 604800});
-      console.info(JSON.stringify({event: 'downloads.refresh', result: 'success', elapsedMs: Date.now() - started}));
+      console.info(JSON.stringify({event: 'downloads.refresh', result: partial ? 'partial' : 'success',
+        github: github.status, cnb: cnb.status, elapsedMs: Date.now() - started}));
       return manifest;
     } catch (error) {
       await env.RL?.put(RETRY_KEY, '1', {expirationTtl: 60});
       console.warn(JSON.stringify({event: 'downloads.refresh', result: 'failure', reason: error.message, elapsedMs: Date.now() - started}));
-      if (saved) return {...saved, stale: true};
-      // ASSETS accesses the deployed static snapshot without recursively invoking Functions.
-      const fallback = await env.ASSETS.fetch(new Request(new URL('/limitrss/data/downloads.json', request.url)));
-      const manifest = await fallback.json();
-      if (manifest.repo !== RELEASE_REPO) throw new Error('Public download snapshot unavailable');
-      return {...manifest, stale: true};
+      return {...await snapshot(), stale: true};
     }
   })().finally(() => {pending = undefined;});
   return pending;
@@ -61,7 +65,7 @@ export async function downloadResponse(context, platform) {
       return {schemaVersion: 1, product: 'LimitRSS', platform: key, label: platforms[key], available: Boolean(hit),
         version: hit?.version || null, fileName: hit?.fileName || null, url: hit?.url || null,
         latestVersion, upToDateWithLatest: hit?.version === latestVersion, variants,
-        releasePage: hit ? `https://github.com/${RELEASE_REPO}/releases/tag/v${hit.version}` : null,
+        releasePage: hit?.releasePage ?? null, fallbackUrl: hit?.fallbackUrl ?? null,
         generatedAt: manifest.generatedAt, stale: Boolean(manifest.stale),
         file: `${base}api/download/${key}.json`, downloads: base, changelog: `${base}changelog`};
     };

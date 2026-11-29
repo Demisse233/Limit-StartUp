@@ -1,8 +1,172 @@
 {
   "versions": [
     {
+      "version": "0.9.0",
+      "date": "2026-11-29",
+      "platforms": [
+        {
+          "platform": "general",
+          "changes": [
+            {
+              "kind": "new",
+              "text": "新增第三方账号直接登录以及账号绑定功能，支持绑定邮箱、苹果账号、华为账号。"
+            },
+            {
+              "kind": "new",
+              "text": "新增统计功能，登录账号后，可以统计该账号下所有设备的总共阅读天数、文章数、时长、分享订阅源数量以及订阅源被使用次数"
+            },
+            {
+              "kind": "change",
+              "text": "优化各端阅读页选中菜单实现方式"
+            },
+            {
+              "kind": "change",
+              "text": "优化账号注册流程"
+            },
+            {
+              "kind": "change",
+              "text": "部分提示优化为 toast 显示"
+            },
+            {
+              "kind": "change",
+              "text": "优化部分页面 UI 显示"
+            },
+            {
+              "kind": "change",
+              "text": "优化查词界面 UI 布局"
+            }
+          ]
+        },
+        {
+          "platform": "windows",
+          "changes": [
+            {
+              "kind": "fix",
+              "text": "修复深色模式下部分页面字体颜色错误问题"
+            }
+          ]
+        },
+        {
+          "platform": "mac",
+          "changes": [
+            {
+              "kind": "new",
+              "text": "查词功能新增调用系统词典"
+            }
+          ]
+        },
+        {
+          "platform": "ios",
+          "changes": [
+            {
+              "kind": "new",
+              "text": "新增本地 Apple intelligence 模型调用（需要设备支持Apple智能且本地模型可用）"
+            },
+            {
+              "kind": "new",
+              "text": "云同步新增 iCloud 同步，可与 webdav 同时打开"
+            },
+            {
+              "kind": "new",
+              "text": "查词功能新增调用系统词典"
+            },
+            {
+              "kind": "change",
+              "text": "更多操作优化反馈效果，增加震动触感"
+            }
+          ]
+        },
+        {
+          "platform": "android",
+          "changes": [
+            {
+              "kind": "fix",
+              "text": "修复安卓15系统以下设备状态栏和小横条不沉浸问题"
+            }
+          ]
+        },
+        {
+          "platform": "harmony",
+          "changes": []
+        }
+      ]
+    },
+    {
+      "version": "0.8.0",
+      "date": "2026-11-11",
+      "platforms": [
+        {
+          "platform": "general",
+          "changes": [
+            {
+              "kind": "new",
+              "text": "新增 TTS 朗读功能，支持后台朗读文章内容"
+            },
+            {
+              "kind": "change",
+              "text": "优化文章筛选后显示为空情况下的描述文字"
+            },
+            {
+              "kind": "change",
+              "text": "优化订阅源的刷新逻辑"
+            },
+            {
+              "kind": "change",
+              "text": "优化 AI 日报及 AI 翻译的显示效果"
+            },
+            {
+              "kind": "change",
+              "text": "优化网络添加页面 UI"
+            },
+            {
+              "kind": "fix",
+              "text": "修复移动端生成 AI 日报后，点击文章图标跳转浏览器的问题"
+            },
+            {
+              "kind": "fix",
+              "text": "修复移动端部分输入框唤起键盘后被遮挡问题"
+            }
+          ]
+        },
+        {
+          "platform": "windows",
+          "changes": []
+        },
+        {
+          "platform": "mac",
+          "changes": []
+        },
+        {
+          "platform": "ios",
+          "changes": [
+            {
+              "kind": "fix",
+              "text": "修复iOS27.3 下，iPhone 部分布局与 iPhone duo 布局相互冲突问题"
+            },
+            {
+              "kind": "change",
+              "text": "优化iPhone duo 部分页面布局"
+            }
+          ]
+        },
+        {
+          "platform": "android",
+          "changes": []
+        },
+        {
+          "platform": "harmony",
+          "changes": [
+            {
+              "kind": "fix",
+              "text": "修复折叠屏部分页面导致布局错乱问题"
+            }
+          ]
+        }
+      ]
+    },
+    {
       "version": "0.7.0",
-      "date": "2026-10-29",
+      "date": "2026-11-02",
       "platforms": [
         {
           "platform": "general",
@@ -14,6 +178,14 @@
             {
               "kind": "new",
               "text": "新增特别关心订阅源通知显示订阅源图标功能（部分系统不支持）"
+            },
+            {
+              "kind": "change",
+              "text": "优化了检查更新按钮的显示效果和动画"
+            },
+            {
+              "kind": "change",
+              "text": "优化了电脑端和平板端左侧订阅栏的显示效果"
             },
             {
               "kind": "fix",
@@ -47,6 +219,10 @@
             {
               "kind": "change",
               "text": "优化了视频播放时在灵动岛和锁屏界面的正在播放控件中显示的信息"
+            },
+            {
+              "kind": "fix",
+              "text": "修复文章列表长按后立刻切到其他页面时会短暂显示出刚才长按的内容的问题，订阅源页面长按后切页面也会发生同样问题"
             }
           ]
         },
@@ -61,7 +237,16 @@
         },
         {
           "platform": "harmony",
-          "changes": []
+          "changes": [
+            {
+              "kind": "new",
+              "text": "新增专门设计的折叠屏布局"
+            },
+            {
+              "kind": "fix",
+              "text": "修复折叠屏再改变折叠状态后，应用当前状态无法保留问题"
+            }
+          ]
         }
       ]
     },
@@ -608,9 +793,12 @@
     }
   ],
   "warnings": [
+    "V0.9.0 的 harmony 段为空，已跳过",
+    "V0.8.0 的 windows 段为空，已跳过",
+    "V0.8.0 的 mac 段为空，已跳过",
+    "V0.8.0 的 android 段为空，已跳过",
     "V0.7.0 的 windows 段为空，已跳过",
     "V0.7.0 的 mac 段为空，已跳过",
-    "V0.7.0 的 harmony 段为空，已跳过",
     "V0.4.0 的 windows 段为空，已跳过",
     "V0.3.0 的 windows 段为空，已跳过",
     "V0.2.0 的 windows 段为空，已跳过",

@@ -277,24 +277,13 @@
     mac: { arm64: 'Apple 芯片', x86_64: 'Intel 芯片' },
     windows: { x64: 'x64 · Intel / AMD', arm64: 'ARM64' },
   };
-  const architectureKeys = {
-    mac: { arm64: 'mac-arm64', x86_64: 'mac-x86_64' },
-    windows: { x64: 'windows-x64', arm64: 'windows-arm64' },
-  };
   const featuredSlot = document.querySelector('[data-download-featured]');
   if (matchedCard && featuredSlot) {
     matchedCard.classList.add('highlight');
     featuredSlot.appendChild(matchedCard);
   }
-  const REPO_SLUG = 'Demisse233/LimitRSS_Releases';
   let downloadManifest = null;
-  function resolveDownloadEntry(versions, key, repo) {
-    for (const [version, files] of Object.entries(versions || {})) {
-      if (files[key]) return {version, fileName: files[key],
-        url: `https://github.com/${repo || REPO_SLUG}/releases/download/v${version}/${files[key]}`};
-    }
-    return null;
-  }
+  let resolvePackage;
   function renderDownloads() {
     document.querySelectorAll('[data-platform-picker]').forEach(picker => {
       const platform = picker.dataset.platformPicker;
@@ -302,7 +291,7 @@
       const options = picker.querySelector('.chip-options');
       options.replaceChildren();
       Object.entries(architectureLabels[platform]).forEach(([arch, label]) => {
-        const hit = resolveDownloadEntry(downloadManifest?.versions, architectureKeys[platform][arch], REPO_SLUG);
+        const hit = downloadManifest && resolvePackage(downloadManifest, platform, arch);
         const button = document.createElement('button');
         button.type = 'button';button.className = 'chip-option';
         button.dataset.arch = arch;button.dataset.platform = platform;
@@ -316,8 +305,7 @@
     });
     document.querySelectorAll('[data-download-for]').forEach(link => {
       const platform = link.dataset.downloadFor;
-      const key = architectureKeys[platform]?.[selectedArchitectures[platform]] || platform;
-      const hit = resolveDownloadEntry(downloadManifest?.versions, key, REPO_SLUG);
+      const hit = downloadManifest && resolvePackage(downloadManifest, platform, selectedArchitectures[platform]);
       if (hit) {
         link.href = hit.url;link.target = '_blank';link.rel = 'noopener noreferrer';link.removeAttribute('aria-disabled');
         const badge = link.closest('.download-card').querySelector('.badge-tag');
@@ -338,10 +326,14 @@
       if (!picker.contains(event.target)) picker.open = false;
     });
   });
-  fetch('./data/downloads.json', {signal: AbortSignal.timeout(12000)})
-    .then(response => response.ok ? response.json() : null)
-    .then(manifest => {
-      if (manifest?.repo !== REPO_SLUG || !manifest.versions) return;
+  Promise.all([
+    import('./src/downloads.mjs?v=20261129-cnb'),
+    fetch('./data/downloads.json', {signal: AbortSignal.timeout(12000)})
+      .then(response => response.ok ? response.json() : null),
+  ])
+    .then(([downloads, manifest]) => {
+      if (manifest?.repo !== downloads.RELEASE_REPO || !manifest.versions) return;
+      resolvePackage = downloads.resolvePackage;
       downloadManifest = manifest;renderDownloads();
     }).catch(() => { /* Keep unavailable buttons disabled, never point to missing assets. */ });
 
