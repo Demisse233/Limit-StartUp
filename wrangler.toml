@@ -23,7 +23,7 @@ binding = "DB"
 database_name = "limit-startup-db"
 database_id = "de871d75-01ee-4fbc-a7af-62fddb23e6ff"
 
-# KV namespace 限流 (注册 / 登录 / 改密)
+# KV: low-frequency public sponsor cache only
 [[kv_namespaces]]
 binding = "RL"
 id = "6c19b13174d24705a21ac436c1ccc4cd"
@@ -34,3 +34,8 @@ id = "6c19b13174d24705a21ac436c1ccc4cd"
 #   TURNSTILE_SECRET  - Cloudflare Turnstile secret key
 #   ALLOWED_ORIGIN    - 生产域 https://www.demisse.cn
 #   RESEND_API_KEY    - Resend Sending access API key（Secret）
+
+# Deploy guard and apply migration before deploying Pages.
+[[services]]
+binding = "AUTH_GUARD"
+service = "limitrss-auth-guard"

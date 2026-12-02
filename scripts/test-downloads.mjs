@@ -18,29 +18,16 @@ test('public downloads distinguish architecture and exclude incomplete or prerel
   assert.equal(resolvePackage(manifest,'harmony'),null);
   assert.equal(resolvePackage(manifest,'mac','bad'),null);
 });
-test('cache avoids GitHub requests; upstream failure falls back only to public snapshots', async () => {
+test('downloads use only deployment snapshot, with no KV or upstream access', async () => {
   const manifest=releaseManifest([release('0.5.0',six)]);
-  const request=new Request('https://example.test/limitrss/api/download/mac.json?arch=x86_64');
-  const context={request,env:{RL:{get: async key => key.endsWith(':retry') ? null : manifest}}};
-  const original=globalThis.fetch;
-  let requests=0;
-  globalThis.fetch=async()=>{requests++;throw new Error('Network unavailable');};
-  try {
-    const response=await downloadResponse(context,'mac');
-    assert.equal(response.status,200);
-    assert.match((await response.json()).url,/macOS-x86_64.dmg$/);
-    assert.equal(requests,0);
-    const stale={...manifest,generatedAt:'2026-01-01T00:00:00Z'};
-    context.env.RL.get=async key=>key.endsWith(':retry') ? null : stale;
-    context.env.RL.put=async()=>{};
-    assert.equal((await loadManifest(context)).stale,true);
-    assert.equal(requests,2);
-    context.env.RL=undefined;
-    context.env.ASSETS={fetch:async()=>new Response(JSON.stringify(manifest))};
-    assert.equal((await loadManifest(context)).repo,RELEASE_REPO);
-    context.env.ASSETS={fetch:async()=>new Response(JSON.stringify({...manifest,repo:'Demisse233/LimitRSS_Client'}))};
-    await assert.rejects(()=>loadManifest(context),/Public download snapshot unavailable/);
-  } finally {globalThis.fetch=original;}
+  const context={request:new Request('https://example.test/mac.json'),env:{
+    RL:{get(){throw Error('KV accessed');},put(){throw Error('KV written');}},
+    ASSETS:{fetch:async()=>Response.json(manifest)},
+  }};
+  assert.equal((await downloadResponse(context,'mac')).status,200);
+  assert.deepEqual(await loadManifest(context),manifest);
+  context.env.ASSETS.fetch=async()=>new Response(null,{status:404});
+  await assert.rejects(()=>loadManifest(context),/snapshot unavailable/);
 });
 test('CNB serves the latest published packages and GitHub fills missing versions and architectures', () => {
   const cnbRelease = (version, suffixes) => ({
@@ -62,7 +49,7 @@ test('CNB serves the latest published packages and GitHub fills missing versions
 });
 test('invalid architecture is rejected and HEAD does not return a body', async()=>{
   const manifest=releaseManifest([release('0.5.0',six)]);
-  const context={request:new Request('https://example.test/mac.json?arch=x64'),env:{RL:{get:async()=>manifest}}};
+  const context={request:new Request('https://example.test/mac.json?arch=x64'),env:{ASSETS:{fetch:async()=>Response.json(manifest)}}};
   assert.equal((await downloadResponse(context,'mac')).status,400);
   context.request=new Request('https://example.test/windows.json',{method:'HEAD'});
   const response=await downloadResponse(context,'windows');
@@ -85,7 +72,7 @@ test('Windows update feed supports old clients and preserves the direct CNB URL'
   const context = {
     request: new Request(windows.downloadUrl),
     params: {file: windows.fileName},
-    env: {RL: {get: async () => manifest}},
+    env: {ASSETS: {fetch: async () => Response.json(manifest)}},
   };
   assert.equal((await windowsInstaller({...context, params: {file: android.fileName}})).status, 404);
   assert.equal(fetch.mock.callCount(), 0);

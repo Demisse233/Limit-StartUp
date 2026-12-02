@@ -26,17 +26,22 @@ export async function verifyTurnstile(token, env, remoteIp) {
 
 // KV 限流: 同 key 在 windowSec 秒内允许 max 次
 export async function rateLimit(env, key, max, windowSec) {
-  // 本地开发没 KV, 跳过
-  if (!env.RL) return { ok: true, count: 0 };
-  const k = 'rl:' + key;
+  const started = Date.now();
+  // Public configuration/session creation need burst protection, not durable counters.
+  const burstOnly = key.startsWith('oauth:') || key.startsWith('app-session:');
   try {
-    const cur = parseInt((await env.RL.get(k)) || '0', 10);
-    if (cur >= max) return { ok: false, count: cur };
-    await env.RL.put(k, String(cur + 1), { expirationTtl: windowSec });
-    return { ok: true, count: cur + 1 };
-  } catch (e) {
-    console.warn('[ratelimit] failed', e);
-    return { ok: true, count: 0 };
+    if (!env.AUTH_GUARD) throw new Error('guard_unavailable');
+    const response = await env.AUTH_GUARD.fetch('https://guard/check', {
+      method: 'POST', body: JSON.stringify({key, max, windowSec, burstOnly}),
+    });
+    if (!response.ok) throw new Error('guard_unavailable');
+    const result = await response.json();
+    console.info(JSON.stringify({module:'auth',event:'rate_limit',result:result.ok?'allowed':'denied',durationMs:Date.now()-started}));
+    return result;
+  } catch {
+    // Fail closed: missing bindings must never silently disable protection.
+    console.error(JSON.stringify({module:'auth',event:'rate_limit',result:'unavailable',durationMs:Date.now()-started}));
+    return {ok:false, unavailable:true};
   }
 }
 

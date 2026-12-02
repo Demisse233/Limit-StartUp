@@ -1,0 +1,24 @@
+name = "limitrss-auth-guard"
+main = "index.js"
+compatibility_date = "2026-10-01"
+workers_dev = false
+preview_urls = false
+[triggers]
+crons = ["0 * * * *"]
+[[ratelimits]]
+name = "AUTH_BURST"
+namespace_id = "2001"
+simple = { limit = 20, period = 60 }
+[[ratelimits]]
+name = "CONFIG_BURST"
+namespace_id = "2002"
+simple = { limit = 180, period = 60 }
+[[d1_databases]]
+binding = "DB"
+database_name = "limit-startup-db"
+database_id = "de871d75-01ee-4fbc-a7af-62fddb23e6ff"
+[[kv_namespaces]]
+binding = "RL"
+id = "6c19b13174d24705a21ac436c1ccc4cd"
+[observability]
+enabled = true

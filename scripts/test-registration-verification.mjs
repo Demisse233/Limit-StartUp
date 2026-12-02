@@ -1,3 +1,4 @@
+import guard from '../workers/auth-guard/index.js';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
@@ -16,6 +17,8 @@ async function fixture(t,fn){
   const DB=proxy.env.DB;
   for(const sql of SCHEMA_SQL.replace(/--[^\n]*/g,'').split(';').filter(s=>s.trim()))await DB.prepare(sql).run();
   const env={DB,JWT_SECRET:'local-email-verification-test-secret',RESEND_API_KEY:'re_local_mock_only',RESEND_FROM:'accounts@example.com'};
+  await DB.exec('CREATE TABLE auth_rate_limits(scope_key TEXT PRIMARY KEY,window_start INTEGER NOT NULL,used INTEGER NOT NULL,expires_at INTEGER NOT NULL)');
+  env.AUTH_GUARD={fetch:(url,options)=>guard.fetch(new Request(url,options),{...env,AUTH_BURST:{limit:async()=>({success:true})},CONFIG_BURST:{limit:async()=>({success:true})}})};
   const deliveries=[],logs=[];let mode='ok',captcha=true;
   t.mock.method(console,'log',line=>logs.push(JSON.parse(line)));
   t.mock.method(globalThis,'fetch',async(url,options)=>{

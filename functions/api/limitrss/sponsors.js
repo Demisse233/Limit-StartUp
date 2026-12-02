@@ -1,8 +1,5 @@
 // Public display data only. Credentials are Cloudflare secret bindings.
 const CACHE_KEY = 'limitrss:afdian:sponsors:v1';
-const RETRY_KEY = `${CACHE_KEY}:retry`;
-const HOUR = 3600000;
-let pending;
 
 function json(data, status = 200) {
   return new Response(JSON.stringify(data), { status, headers: {
@@ -58,35 +55,19 @@ export async function syncSponsors(env) {
     rows.push(...result.data.list);
   }
   const data = {schemaVersion: 1, updatedAt: new Date().toISOString(), sponsors: publicList(rows)};
-  await env.RL.put(CACHE_KEY, JSON.stringify(data));
+  const previous = await env.RL.get(CACHE_KEY, 'json');
+  const changed = JSON.stringify(previous?.sponsors) !== JSON.stringify(data.sponsors);
+  if (changed) await env.RL.put(CACHE_KEY, JSON.stringify(data));
+  console.info(JSON.stringify({module:'sponsors',event:'refresh',result:changed?'updated':'unchanged',count:data.sponsors.length}));
+  if (!changed) return previous;
   return data;
 }
 
-function refresh(env) {
-  if (!pending) {
-    pending = (async () => {
-      // Also throttle failures; old snapshots remain available indefinitely.
-      await env.RL.put(RETRY_KEY, '1', {expirationTtl: 300});
-      return syncSponsors(env);
-    })().finally(() => { pending = undefined; });
-  }
-  return pending;
-}
-
-export async function onRequestGet({env, waitUntil}) {
-  if (!env.RL) return json({error: 'Sponsors unavailable'}, 503);
-  let cached;
+// Reads never trigger upstream work or KV writes. Cron owns refresh/retries.
+export async function onRequestGet({env}) {
   try {
-    const raw = await env.RL.get(CACHE_KEY, 'json');
-    if (raw?.schemaVersion === 1 && Array.isArray(raw.sponsors) && Number.isFinite(Date.parse(raw.updatedAt))) cached = raw;
-    const retry = await env.RL.get(RETRY_KEY);
-    if (cached) {
-      if (Date.now() - Date.parse(cached.updatedAt) >= HOUR && !retry) waitUntil(refresh(env).catch(() => {}));
-      return json(cached);
-    }
-    if (retry) return json({error: 'Sponsors unavailable'}, 503);
-    return json(await refresh(env));
-  } catch {
-    return cached ? json(cached) : json({error: 'Sponsors unavailable'}, 503);
-  }
+    const cached = await env.RL?.get(CACHE_KEY, 'json');
+    if (cached?.schemaVersion === 1 && Array.isArray(cached.sponsors)) return json(cached);
+  } catch {}
+  return json({error:'Sponsors unavailable'},503);
 }

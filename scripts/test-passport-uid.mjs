@@ -1,3 +1,4 @@
+import {attachAuthGuard} from './fixtures/auth-guard.mjs';
 import {issueCode} from './fixtures/registration-code.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -22,7 +23,7 @@ test('UID equals the canonical ID; owner is 10001; references and old sessions s
  await DB.prepare("INSERT INTO plaza_usage_archive(feed_id,user_id,deleted_at) VALUES('feed','owner-uuid',0)").run();
  await DB.prepare("INSERT INTO plaza_share_audit(id,feed_id,actor_id,created_at) VALUES('audit','feed','owner-uuid',0)").run();
  await DB.prepare("INSERT INTO plaza_admin_audit(id,feed_id,actor_id,action,before_json,after_json,created_at) VALUES('admin','feed','owner-uuid','test','{}','{}',0)").run();
- const env={DB,JWT_SECRET:'uid-test-secret'};
+ const env={DB,JWT_SECRET:'uid-test-secret'};await attachAuthGuard(env);
  const oldJwt=await signJwt({sub:'owner-uuid',email:'eric_demisse@163.com',tv:1},env.JWT_SECRET);
  const nativeToken=await issueAppSession({id:'owner-uuid'},env);
  await DB.batch(split(prepare).map(sql=>DB.prepare(sql)));
@@ -58,9 +59,10 @@ test('registration allocates the ID and exposes exactly the same UID',async t=>{
  const proxy=await getPlatformProxy({configPath:'wrangler.toml',persist:false});try{
  const DB=proxy.env.DB;for(const sql of SCHEMA_SQL.replace(/--[^\n]*/g,'').split(';').filter(s=>s.trim()))await DB.prepare(sql).run();
  t.mock.method(globalThis,'fetch',async url=>String(url).includes('siteverify')?Response.json({success:true}):Response.json({Status:0,Answer:[{type:15,data:'10 mx.registration.test.'}]}));
+ const registerEnv={DB,JWT_SECRET:'uid-register-test'};await attachAuthGuard(registerEnv);
  for(const [email,id]of [['eric_demisse@163.com','10001'],['next@registration.test','10002']]){
   await issueCode({DB,JWT_SECRET:'uid-register-test'},email);
-  const response=await register({env:{DB,JWT_SECRET:'uid-register-test'},request:new Request('https://site/api/auth/register',{method:'POST',body:JSON.stringify({email,emailCode:'123456',password:'TestPassword123',nickname:'Reader',turnstileToken:'test-token',id:'1',uid:'99999'})})});
+  const response=await register({env:registerEnv,request:new Request('https://site/api/auth/register',{method:'POST',body:JSON.stringify({email,emailCode:'123456',password:'TestPassword123',nickname:'Reader',turnstileToken:'test-token',id:'1',uid:'99999'})})});
   assert.equal(response.status,200);const result=await response.json();assert.equal(result.user.id,id);assert.equal(result.user.uid,id);
  }
  }finally{await proxy.dispose();}

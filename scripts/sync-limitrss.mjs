@@ -53,7 +53,7 @@ try {
     assert.equal(download.version, platform.version);
     assert.equal(download.available, platform.available);
     assert.equal(download.upToDateWithLatest, platform.upToDateWithLatest);
-    assert.equal(download.url, platform.downloadUrl);
+    assert.equal(download.url, platform.directDownloadUrl ?? platform.downloadUrl);
   }
   console.log(`✓ LimitRSS 日志与更新/下载接口一致：v${latest}`);
 } catch (error) {
