@@ -13,3 +13,5 @@
 .passport-logo{display:block;flex:none;mask:center/contain no-repeat;-webkit-mask:center/contain no-repeat}
 .passport-logo-apple{width:28px;height:28px;background:currentColor;mask-image:url('../assets/passport-apple.svg');-webkit-mask-image:url('../assets/passport-apple.svg')}
 .passport-logo-huawei{width:34px;height:34px;background:#CF0A2C;mask-image:url('../assets/passport-huawei.svg');-webkit-mask-image:url('../assets/passport-huawei.svg')}
+
+.passport-inline-logo{display:block;flex:none}.passport-inline-apple{width:28px;height:28px;fill:currentColor}.passport-inline-huawei{width:34px;height:34px}

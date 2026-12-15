@@ -1,3 +1,4 @@
+import {fixedGuard} from './fixtures/auth-guard.mjs';
 import {issueCode} from './fixtures/registration-code.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
@@ -68,7 +69,7 @@ test('registration rejects bad addresses before storage; checks DNS only after C
  const logs=[];t.mock.method(console,'log',message=>logs.push(JSON.parse(message)));
  try {
   const DB=proxy.env.DB;for(const sql of SCHEMA_SQL.replace(/--[^\n]*/g,'').split(';').filter(s=>s.trim()))await DB.prepare(sql).run();
-  const env={DB,JWT_SECRET:'email-test-secret'};let dnsCalls=0;let mode='valid';
+  const env={DB,JWT_SECRET:'email-test-secret',AUTH_GUARD:fixedGuard(true)};let dnsCalls=0;let mode='valid';
   t.mock.method(globalThis,'fetch',async url=>{
    if(String(url).includes('siteverify'))return Response.json({success:mode!=='captcha'});
    assert.ok(String(url).startsWith('https://cloudflare-dns.com/dns-query?'));dnsCalls++;

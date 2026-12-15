@@ -8,3 +8,8 @@ export async function attachAuthGuard(env) {
   ...env,AUTH_BURST:{limit:async()=>({success:true})},CONFIG_BURST:{limit:async()=>({success:true})},
  })};
 }
+
+// For isolated validation tests without a D1 database or a shared rate window.
+export function fixedGuard(ok) {
+ return {fetch:async()=>Response.json({ok})};
+}

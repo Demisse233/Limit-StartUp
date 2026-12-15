@@ -1,4 +1,4 @@
-import '../login/federated-login.js?v=20261125-bindings-conflict';
+import '../login/federated-login.js?v=20261205-immediate';
 const $=id=>document.getElementById('passport-'+id);
 const profile=document.getElementById('profile-dialog'),details=$('methods');
 const text=(zh,en)=>document.documentElement.lang.startsWith('en')?en:zh;
@@ -65,11 +65,20 @@ function openEmail(change=false){
  for(const id of ['new-password','confirm']){$(id).closest('label').hidden=change;$(id).disabled=change;} $('rule').hidden=change;
  $('email-form').reset();$('email-feedback').textContent='';clearInterval(timer);if(cooldownUntil>Date.now())timer=setInterval(()=>{render();if(Date.now()>=cooldownUntil)clearInterval(timer);},1000);render();$('email-dialog').showModal();
 }
-function openProvider(provider){
- if(bound(provider)||providerBusy)return;unlinking=false;selectedProvider=provider;$('provider-form').reset();$('current-label').hidden=!status.hasPassword;$('current-password').required=!!status.hasPassword;render();$('provider-dialog').showModal();
+async function openProvider(provider){
+ if(bound(provider)||providerBusy)return;
+ unlinking=false;
+ selectedProvider=provider;
+ $('provider-form').hidden=true;
+ $('provider-controls').hidden=false;
+ providerBusy=true;
+ render();
+ $('provider-dialog').showModal();
+ try{await controls.signIn(provider);}
+ finally{providerBusy=false;render();}
 }
 function openUnlink(method){
- unlinking=true;selectedProvider=method;$('provider-form').reset();$('current-label').hidden=!status.hasPassword;$('current-password').required=!!status.hasPassword;render();$('provider-dialog').showModal();
+ unlinking=true;selectedProvider=method;$('provider-form').hidden=false;$('provider-controls').hidden=true;$('provider-form').reset();$('current-label').hidden=!status.hasPassword;$('current-password').required=!!status.hasPassword;render();$('provider-dialog').showModal();
 }
 function signedOut(){globalThis.LimitRSSSession.clearSession();profile.close();document.dispatchEvent(new CustomEvent('plaza-account-session-ended'));location.assign('../login/?next=%2Flimitrss%2Fplaza%2F');}
 async function run(action){if(busy)return;busy=true;render();try{await action();}catch(e){$('email-feedback').textContent=e.message;}finally{busy=false;render();}}
@@ -84,7 +93,7 @@ $('email-form').onsubmit=e=>{e.preventDefault();run(async()=>{
  globalThis.LimitRSSSession.clearSession();$('email-dialog').close();profile.close();document.dispatchEvent(new CustomEvent('plaza-account-session-ended'));location.assign('../login/?next=%2Flimitrss%2Fplaza%2F');
 });};
 const controls=globalThis.LimitPassportProviders.mount($('provider-controls'));
-$('provider-form').onsubmit=async e=>{e.preventDefault();if(providerBusy)return;providerBusy=true;$('provider-start').disabled=true;try{if(unlinking){await request('/api/auth/unlink',{method:selectedProvider,password:$('current-password').value});signedOut();}else await controls.signIn(selectedProvider);}catch(error){$('feedback').textContent=error.message;$('provider-dialog').close();}finally{providerBusy=false;$('provider-start').disabled=false;$('current-password').value='';render();}};
+$('provider-form').onsubmit=async e=>{e.preventDefault();if(providerBusy)return;providerBusy=true;$('provider-start').disabled=true;try{if(unlinking){await request('/api/auth/unlink',{method:selectedProvider,password:$('current-password').value});signedOut();}}catch(error){$('feedback').textContent=error.message;$('provider-dialog').close();}finally{providerBusy=false;$('provider-start').disabled=false;$('current-password').value='';render();}};
 $('provider-controls').addEventListener('passport-identity-linked',async()=>{await load();$('provider-dialog').close();});
 for(const dialog of ['email','provider']){
  document.querySelectorAll(`[data-passport-close="${dialog}"]`).forEach(button=>button.onclick=()=>{if(dialog==='email'&&busy)return;$(dialog+'-dialog').close();});

@@ -8,6 +8,12 @@ pages_build_output_dir = "."
 # 普通变量随代码部署；不能只写在控制台，否则 Wrangler 部署会移除它们。
 # 密钥仍由 Cloudflare Secret 管理，绝不写入此文件。
 [vars]
+APPLE_IAP_ENVIRONMENT = "Production"
+APPLE_IAP_ALLOW_SANDBOX = "false"
+APPLE_IAP_BUNDLE_ID = "com.demisse.limitrss.limitrssFlutter"
+APPLE_IAP_LIFETIME_ID = "com.demisse.limitrss.member.lifetime"
+LIMITRSS_IAP_ENABLED = "false"
+LIMITRSS_IAP_SANDBOX_ENABLED = "true"
 RESEND_FROM = "noreply@auth.demisse.cn"
 REGISTRATION_EMAIL_DAILY_LIMIT = "90"
 RESEND_VERIFY_TEMPLATE_ZH = "543fc162-b37b-4097-839b-c170d14543ec"
@@ -15,13 +21,16 @@ RESEND_VERIFY_TEMPLATE_EN = "05b6d04e-a7f0-4083-a334-8d1067cf9c76"
 RESEND_RESET_TEMPLATE_ZH = "1ffe9a9f-1e87-436f-86ed-70d4aa72d907"
 RESEND_RESET_TEMPLATE_EN = "0ba7bc72-3c8c-4214-98a8-2b5454c2e207"
 
-
-
 # D1 数据库绑定
 [[d1_databases]]
 binding = "DB"
 database_name = "limit-startup-db"
 database_id = "de871d75-01ee-4fbc-a7af-62fddb23e6ff"
+
+[[d1_databases]]
+binding = "LIMITRSS_IAP_SANDBOX_DB"
+database_name = "limitrss-membership-sandbox"
+database_id = "d3239afa-9557-44e8-9c48-e1dfe359fc15"
 
 # KV: low-frequency public sponsor cache only
 [[kv_namespaces]]

@@ -1,6 +1,6 @@
 # 多设备展示图维护
 
-官网展示使用 `limitrss/assets/platforms/device-composition.png`，设备位置已合成在一张图片中，网页只等比缩放。
+设备位置合成在 `limitrss/assets/platforms/device-composition.png` 中，官网加载对应宽度的 WebP 并等比缩放。
 
 ## 可编辑版本
 
@@ -11,7 +11,7 @@
 - 华为三折叠：`limitrss/assets/platforms/framed-fold.png`
 - iPad：`limitrss/assets/platforms/framed-ipad.png`
 - MacBook：`limitrss/assets/platforms/framed-macbook.png`
-- Windows：源文件中的 `.show-monitor`，目前为显示器占位。
+- Windows：`limitrss/assets/platforms/screen-windows.png`，通过 `.monitor-screen` 保持截图的原始宽高比和完整画面，外框两侧收窄至与顶部接近的厚度。
 
 这些独立素材和分层源文件必须保留，不可因官网使用合成图而删除。
 

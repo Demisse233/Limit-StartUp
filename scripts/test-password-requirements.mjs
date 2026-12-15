@@ -1,3 +1,4 @@
+import {fixedGuard} from './fixtures/auth-guard.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
@@ -16,7 +17,7 @@ test('registration enforces 8–16 characters with ASCII letters and digits, whi
 });
 test('registration API rejects 17-character passwords before CAPTCHA, storage or hashing and localizes the new limit',async()=>{
  for(const language of ['zh-CN','en']){
-  const response=await register({env:{},request:new Request('https://site/api/auth/register',{method:'POST',headers:{'Accept-Language':language},body:JSON.stringify({email:'reader@example.com',password:'abcdefghijklmnop1',nickname:'Reader'})})});
+  const response=await register({env:{AUTH_GUARD:fixedGuard(true)},request:new Request('https://site/api/auth/register',{method:'POST',headers:{'Accept-Language':language},body:JSON.stringify({email:'reader@example.com',password:'abcdefghijklmnop1',nickname:'Reader'})})});
   assert.equal(response.status,400);const body=await response.json();assert.equal(body.error,'weak_password');assert.match(body.message,/8–16/);
  }
 });

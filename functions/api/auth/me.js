@@ -1,3 +1,4 @@
+import {publicPremiumUsers} from '../../_lib/limitrss-membership.js';
 import {isPlazaAdmin} from '../../_lib/plaza-access.js';
 // GET /api/auth/me
 import { getAuthUser, json, err } from '../../_lib/db.js';
@@ -11,7 +12,10 @@ export async function onRequestGet(context) {
   const row = await env.DB.prepare('SELECT id, email, nickname, (password_hash IS NOT NULL) AS has_password, prefs_json, (avatar_b64 IS NOT NULL) AS has_avatar, created_at, last_login_at, id AS uid FROM users WHERE id = ?').bind(user.id).first();
   if (!row) return err('user_not_found', '用户不存在', 404, env);
 
-  const contribution = await env.DB.prepare('SELECT 1 AS found FROM plaza_contributions WHERE user_id=? UNION ALL SELECT 1 AS found FROM plaza_usage_archive WHERE user_id=? LIMIT 1').bind(user.id,user.id).first();
+  const [contribution, premiumUsers] = await Promise.all([
+    env.DB.prepare('SELECT 1 AS found FROM plaza_contributions WHERE user_id=? UNION ALL SELECT 1 AS found FROM plaza_usage_archive WHERE user_id=? LIMIT 1').bind(user.id,user.id).first(),
+    publicPremiumUsers(env, [user.id]),
+  ]);
   let prefs = {};
   try { prefs = JSON.parse(row.prefs_json); } catch (e) {}
 
@@ -22,6 +26,7 @@ export async function onRequestGet(context) {
       email: row.email,
       hasPassword: !!row.has_password,
       nickname: row.nickname,
+      premium: premiumUsers.has(String(user.id)),
       plazaContributor: !!contribution,
       plazaAdmin: isPlazaAdmin(row.email,env),
       avatarUrl: row.has_avatar ? '/api/avatar' : null,

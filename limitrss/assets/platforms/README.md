@@ -1,6 +1,6 @@
 # Platform showcase assets
 
-官网使用 `device-composition.png`：3924 × 2964 透明 PNG。所有设备的位置、比例与层级已固定，网页仅等比缩放整张图片；背景光晕由网页 CSS 提供。
+合成图原稿为 `device-composition.png`（3924 × 2964 透明 PNG），官网按屏幕宽度加载对应的 WebP。所有设备的位置、比例与层级已固定，网页仅等比缩放整张图片；背景光晕由网页 CSS 提供。
 
 ## 保留的独立设备素材
 
@@ -13,7 +13,7 @@
 - `framed-ipad.png`：iPad，横屏视频与文章阅读界面。
 - `framed-macbook.png`：用户于 2026-10-29 提供的 MacBook 透明图（3944 × 2564），英文 Kubernetes Blog 三栏阅读界面。
 
-Windows 显示器目前为源文件绘制的空白占位，没有使用其他平台截图。
+- `screen-windows.png`：用户于 2026-12-11 提供的 Windows 截图（3024 × 1898），深色三栏阅读界面和 AI 总结。
 
 ## 可编辑版本
 

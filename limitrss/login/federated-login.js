@@ -4,12 +4,15 @@ const linking = root.dataset.passportLink === 'true';
 const headless = root.dataset.passportHeadless === 'true';
 const en=()=>document.documentElement.lang.startsWith('en');
 const label=(zh,english)=>en()?english:zh;
-const box=document.createElement('section');box.className='passport-providers';
+// Reuse server-rendered controls; discovery must never hide login methods.
+const existing=!linking&&root.nextElementSibling?.matches('[data-passport-providers]')?root.nextElementSibling:null;
+const box=existing||document.createElement('section');box.className='passport-providers';
 box.setAttribute('aria-label',label('其他登录方式','Other sign-in methods'));
-const status=document.createElement('p');status.setAttribute('role','status');status.setAttribute('aria-live','polite');box.append(status);root.after(box);
-const divider=document.createElement('div'),dividerLabel=document.createElement('span'),logos=document.createElement('div');
-divider.className='passport-provider-divider';dividerLabel.textContent=label('三方账号登录','Third-party sign-in');divider.append(dividerLabel);logos.className='passport-provider-logos';
-if(!linking){box.prepend(divider);box.insertBefore(logos,status);box.hidden=true;}
+const status=existing?.querySelector('[role="status"]')||document.createElement('p');status.setAttribute('role','status');status.setAttribute('aria-live','polite');
+if(!existing){box.append(status);root.after(box);}
+const divider=existing?.querySelector('.passport-provider-divider')||document.createElement('div'),dividerLabel=divider.querySelector('span')||document.createElement('span'),logos=existing?.querySelector('.passport-provider-logos')||document.createElement('div');
+divider.className='passport-provider-divider';dividerLabel.textContent=label('三方账号登录','Third-party sign-in');if(!dividerLabel.parentNode)divider.append(dividerLabel);logos.className='passport-provider-logos';
+if(!linking&&!existing){box.prepend(divider);box.insertBefore(logos,status);}
 if(linking){const syncVisibility=()=>{box.style.display=root.hidden?'none':'';};syncVisibility();new MutationObserver(syncVisibility).observe(root,{attributes:true,attributeFilter:['hidden']});}
 let busy=false,cancelled=false;
 root.closest('dialog')?.addEventListener('close',()=>{cancelled=true;});
@@ -39,12 +42,12 @@ function chooseAccount(){return new Promise(resolve=>{
 async function signIn(provider){
  if(busy)return;busy=true;cancelled=false;box.querySelectorAll('button').forEach(b=>b.disabled=true);
  let transaction,verifier,popup;
- const cancel=document.createElement('button');cancel.type='button';cancel.textContent=label('取消登录','Cancel sign-in');cancel.onclick=()=>{cancelled=true;};box.append(cancel);
+ const cancel=document.createElement('button');cancel.type='button';cancel.textContent=linking?label('取消授权','Cancel authorization'):label('取消登录','Cancel sign-in');cancel.onclick=()=>{cancelled=true;};box.append(cancel);
  try{
   popup=window.open('about:blank','_blank');if(!popup)throw {message:label('请允许打开授权窗口后重试。','Allow the authorization window and try again.')};popup.opener=null;
   verifier=Array.from(crypto.getRandomValues(new Uint8Array(32)),x=>x.toString(16).padStart(2,'0')).join('');
   const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(verifier))),x=>x.toString(16).padStart(2,'0')).join('');
-  transaction=await request({action:linking?'begin-link':'begin',provider,clientId:'limit-startup',exchangeHash:hash,...(linking?{password:document.getElementById(root.dataset.passwordId||'current-password').value}:{})});
+  transaction=await request({action:linking?'begin-link':'begin',provider,clientId:'limit-startup',exchangeHash:hash});
   const url=new URL(transaction.authorizationUrl);if(!['appleid.apple.com','oauth-login.cloud.huawei.com'].includes(url.hostname)||url.protocol!=='https:')throw {message:label('授权地址无效。','Invalid authorization address.')};
   popup.location.href=url.href;status.textContent=label('请在授权窗口完成登录，然后返回本页。','Complete sign-in in the authorization window, then return here.');
   const args={transactionId:transaction.transactionId,verifier};let result;
@@ -76,19 +79,22 @@ function translateProviders(){
  });
 }
 new MutationObserver(translateProviders).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
-async function discoverProviders(){try{return await request();}catch{await new Promise(resolve=>setTimeout(resolve,500));return request();}}
-if(!headless)discoverProviders().then(({providers})=>{
- for(const provider of ['apple','huawei'].filter(name=>providers.includes(name))){
-  const button=document.createElement('button');button.type='button';button.dataset.provider=provider;
-  if(linking)box.insertBefore(button,status);
-  else{
-   button.className='passport-provider-logo';
-   const icon=document.createElement('span');icon.className='passport-logo passport-logo-'+provider;icon.setAttribute('aria-hidden','true');button.append(icon);logos.append(button);
+// Availability is validated by begin when a method is selected.
+if(!headless){
+ for(const provider of ['apple','huawei']){
+  let button=box.querySelector(`[data-provider="${provider}"]`);
+  if(!button){
+   button=document.createElement('button');button.type='button';button.dataset.provider=provider;
+   if(linking)box.insertBefore(button,status);
+   else{
+    button.className='passport-provider-logo';
+    const icon=document.createElement('span');icon.className='passport-logo passport-logo-'+provider;icon.setAttribute('aria-hidden','true');button.append(icon);logos.append(button);
+   }
   }
   button.onclick=()=>signIn(provider);
  }
- translateProviders();if(!linking)box.hidden=logos.children.length===0;
-}).catch(()=>{});
+ translateProviders();
+}
 root.passportProviderControls={signIn};return root.passportProviderControls;
 }
 globalThis.LimitPassportProviders={mount};

@@ -1,16 +1,24 @@
 /* 由 scripts/gen-update-api.mjs 自动生成，请勿手工编辑。 JSONP 式全局变量，供浏览器端直接读取，避免 CORS。 */
 window.LIMITRSS_UPDATE_INFO = {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-29T13:53:48.491Z",
+  "generatedAt": "2026-12-15T06:28:14.431Z",
   "product": "LimitRSS",
   "versions": {
-    "latest": "0.9.0",
-    "latestReleaseDate": "2026-11-29",
+    "latest": "0.10.1",
+    "latestReleaseDate": "2026-12-15",
     "latestPrerelease": false,
     "changelog": [
       {
+        "version": "0.10.1",
+        "date": "2026-12-15"
+      },
+      {
+        "version": "0.10.0",
+        "date": "2026-12-13"
+      },
+      {
         "version": "0.9.0",
-        "date": "2026-11-29"
+        "date": "2026-11-30"
       },
       {
         "version": "0.8.0",
@@ -50,121 +58,25 @@ window.LIMITRSS_UPDATE_INFO = {
     "url": "https://www.demisse.cn/limitrss/changelog",
     "items": [
       {
-        "platform": "general",
-        "kind": "new",
-        "text": "新增第三方账号直接登录以及账号绑定功能，支持绑定邮箱、苹果账号、华为账号。"
-      },
-      {
-        "platform": "general",
-        "kind": "new",
-        "text": "新增统计功能，登录账号后，可以统计该账号下所有设备的总共阅读天数、文章数、时长、分享订阅源数量以及订阅源被使用次数"
-      },
-      {
-        "platform": "general",
+        "platform": "ios",
         "kind": "change",
-        "text": "优化各端阅读页选中菜单实现方式"
+        "text": "优化升级高级版页面 UI"
       },
       {
-        "platform": "general",
-        "kind": "change",
-        "text": "优化账号注册流程"
-      },
-      {
-        "platform": "general",
-        "kind": "change",
-        "text": "部分提示优化为 toast 显示"
-      },
-      {
-        "platform": "general",
-        "kind": "change",
-        "text": "优化部分页面 UI 显示"
-      },
-      {
-        "platform": "general",
-        "kind": "change",
-        "text": "优化查词界面 UI 布局"
-      },
-      {
-        "platform": "windows",
+        "platform": "ios",
         "kind": "fix",
-        "text": "修复深色模式下部分页面字体颜色错误问题"
-      },
-      {
-        "platform": "mac",
-        "kind": "new",
-        "text": "查词功能新增调用系统词典"
-      },
-      {
-        "platform": "ios",
-        "kind": "new",
-        "text": "新增本地 Apple intelligence 模型调用（需要设备支持Apple智能且本地模型可用）"
-      },
-      {
-        "platform": "ios",
-        "kind": "new",
-        "text": "云同步新增 iCloud 同步，可与 webdav 同时打开"
-      },
-      {
-        "platform": "ios",
-        "kind": "new",
-        "text": "查词功能新增调用系统词典"
-      },
-      {
-        "platform": "ios",
-        "kind": "change",
-        "text": "更多操作优化反馈效果，增加震动触感"
-      },
-      {
-        "platform": "android",
-        "kind": "fix",
-        "text": "修复安卓15系统以下设备状态栏和小横条不沉浸问题"
+        "text": "修复无法升级高级版的问题"
       }
     ],
-    "summary": "新增第三方账号直接登录以及账号绑定功能，支持绑定邮箱、苹果账号、华为账号。",
-    "general": [
-      {
-        "platform": "general",
-        "kind": "new",
-        "text": "新增第三方账号直接登录以及账号绑定功能，支持绑定邮箱、苹果账号、华为账号。"
-      },
-      {
-        "platform": "general",
-        "kind": "new",
-        "text": "新增统计功能，登录账号后，可以统计该账号下所有设备的总共阅读天数、文章数、时长、分享订阅源数量以及订阅源被使用次数"
-      },
-      {
-        "platform": "general",
-        "kind": "change",
-        "text": "优化各端阅读页选中菜单实现方式"
-      },
-      {
-        "platform": "general",
-        "kind": "change",
-        "text": "优化账号注册流程"
-      },
-      {
-        "platform": "general",
-        "kind": "change",
-        "text": "部分提示优化为 toast 显示"
-      },
-      {
-        "platform": "general",
-        "kind": "change",
-        "text": "优化部分页面 UI 显示"
-      },
-      {
-        "platform": "general",
-        "kind": "change",
-        "text": "优化查词界面 UI 布局"
-      }
-    ]
+    "summary": "优化升级高级版页面 UI",
+    "general": []
   },
   "platforms": {
     "mac": {
       "label": "macOS",
       "version": "0.9.0",
       "available": true,
-      "upToDateWithLatest": true,
+      "upToDateWithLatest": false,
       "downloadUrl": "https://cnb.cool/limitrss/limitrss-downloads/-/releases/download/v0.9.0/LimitRSS-0.9.0-macOS-arm64.dmg",
       "fileName": "LimitRSS-0.9.0-macOS-arm64.dmg",
       "releasePage": "https://cnb.cool/limitrss/limitrss-downloads/-/releases/tag/v0.9.0",
@@ -174,7 +86,7 @@ window.LIMITRSS_UPDATE_INFO = {
       "label": "Windows",
       "version": "0.9.0",
       "available": true,
-      "upToDateWithLatest": true,
+      "upToDateWithLatest": false,
       "downloadUrl": "https://www.demisse.cn/limitrss/api/update-package/LimitRSS-0.9.0-Windows-x64.exe",
       "directDownloadUrl": "https://cnb.cool/limitrss/limitrss-downloads/-/releases/download/v0.9.0/LimitRSS-0.9.0-Windows-x64.exe",
       "fileName": "LimitRSS-0.9.0-Windows-x64.exe",
@@ -185,7 +97,7 @@ window.LIMITRSS_UPDATE_INFO = {
       "label": "iOS",
       "version": "0.9.0",
       "available": true,
-      "upToDateWithLatest": true,
+      "upToDateWithLatest": false,
       "downloadUrl": "https://cnb.cool/limitrss/limitrss-downloads/-/releases/download/v0.9.0/LimitRSS-0.9.0-iOS.ipa",
       "fileName": "LimitRSS-0.9.0-iOS.ipa",
       "releasePage": "https://cnb.cool/limitrss/limitrss-downloads/-/releases/tag/v0.9.0",
@@ -195,7 +107,7 @@ window.LIMITRSS_UPDATE_INFO = {
       "label": "Android",
       "version": "0.9.0",
       "available": true,
-      "upToDateWithLatest": true,
+      "upToDateWithLatest": false,
       "downloadUrl": "https://cnb.cool/limitrss/limitrss-downloads/-/releases/download/v0.9.0/LimitRSS-0.9.0-Android.apk",
       "fileName": "LimitRSS-0.9.0-Android.apk",
       "releasePage": "https://cnb.cool/limitrss/limitrss-downloads/-/releases/tag/v0.9.0",
@@ -217,7 +129,7 @@ window.LIMITRSS_UPDATE_INFO = {
     "downloads": "https://www.demisse.cn/limitrss/",
     "releasePage": "https://github.com/Demisse233/LimitRSS_Releases/releases",
     "releasePageForVersion": "https://cnb.cool/limitrss/limitrss-downloads/-/releases/tag/v0.9.0",
-    "latestReleaseExists": true,
+    "latestReleaseExists": false,
     "downloadApi": "https://www.demisse.cn/limitrss/api/download/index.json"
   }
 };

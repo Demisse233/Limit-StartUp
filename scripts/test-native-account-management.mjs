@@ -1,3 +1,4 @@
+import {attachAuthGuard} from './fixtures/auth-guard.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
@@ -17,6 +18,7 @@ test('native account management shares web identity, verifies passwords and coun
  const proxy=await getPlatformProxy({configPath:'wrangler.toml',persist:false});
  try {
  const DB=proxy.env.DB,env={DB,JWT_SECRET:'local-tests-only'};
+  await attachAuthGuard(env);
  const migration=await readFile(new URL('../migrations/20261029-app-sessions.sql',import.meta.url),'utf8');
  for(const sql of (SCHEMA_SQL+schema+migration).replace(/--[^\n]*/g,'').split(';').filter(s=>s.trim()))await DB.prepare(sql).run();
  const salt=genSalt(),hash=await hashPassword('TestPassword123',salt);

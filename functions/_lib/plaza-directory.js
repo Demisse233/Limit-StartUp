@@ -1,3 +1,4 @@
+import {publicPremiumUsers} from './limitrss-membership.js';
 import {respond,publicFeed,categories} from './plaza.js';
 import {normalizeFeedLanguage,feedLanguageCodes} from '../../limitrss/plaza/feed-languages.js';
 const statuses=['pending','healthy','degraded','failed','unknown'];
@@ -36,9 +37,12 @@ export async function listPlazaFeeds({request,env}) {
   const total=await env.DB.prepare(`SELECT COUNT(*) AS total FROM ${source} WHERE ${clause}`).bind(...args).first();
   page=Math.min(page,Math.max(1,Math.ceil(total.total/pageSize)));
   const rows=await env.DB.prepare(`SELECT * FROM ${source} WHERE ${clause} ORDER BY ${sorts[sort]} LIMIT ? OFFSET ?`).bind(...args,pageSize,(page-1)*pageSize).all();
-  const languages=await env.DB.prepare('SELECT DISTINCT lower(s.language) AS language FROM plaza_feeds f JOIN plaza_feed_stats s ON s.feed_id=f.id WHERE f.published=1 AND NOT EXISTS (SELECT 1 FROM plaza_feed_controls c WHERE c.feed_id=f.id AND (c.hidden=1 OR c.deleted_at IS NOT NULL)) AND s.language IS NOT NULL ORDER BY language').all();
+  const [premiumUsers, languages] = await Promise.all([
+    publicPremiumUsers(env, rows.results.map(row => row.sharer_id)),
+    env.DB.prepare('SELECT DISTINCT lower(s.language) AS language FROM plaza_feeds f JOIN plaza_feed_stats s ON s.feed_id=f.id WHERE f.published=1 AND NOT EXISTS (SELECT 1 FROM plaza_feed_controls c WHERE c.feed_id=f.id AND (c.hidden=1 OR c.deleted_at IS NOT NULL)) AND s.language IS NOT NULL ORDER BY language').all(),
+  ]);
   console.log(JSON.stringify({module:'plaza',event:'directory_loaded',page,count:rows.results.length,durationMs:Date.now()-started}));
-  return respond({schemaVersion:1,total:total.total,page,pageSize,sort,filters:{categories,statuses,languages:[...new Set(languages.results.map(row=>normalizeFeedLanguage(row.language)).filter(Boolean))]},feeds:rows.results.map(publicFeed)});
+  return respond({schemaVersion:1,total:total.total,page,pageSize,sort,filters:{categories,statuses,languages:[...new Set(languages.results.map(row=>normalizeFeedLanguage(row.language)).filter(Boolean))]},feeds:rows.results.map(row => publicFeed({...row, sharer_premium: premiumUsers.has(String(row.sharer_id))}))});
  }catch(error){
   console.log(JSON.stringify({module:'plaza',event:'directory_failed',errorType:error?.name,durationMs:Date.now()-started}));
   return respond({error:'unavailable'},503);

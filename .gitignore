@@ -6,3 +6,5 @@ tmp-edge-data/
 .dev.vars
 node_modules/
 .wrangler/
+__pycache__/
+*.pyc

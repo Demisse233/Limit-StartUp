@@ -230,3 +230,24 @@ body { background: var(--bg); color: var(--text); }
 #passport-email-dialog,#passport-provider-dialog{max-height:85dvh;overflow-y:auto}
 #passport-provider-dialog .passport-providers{margin-top:12px}
 @media(max-width:380px){.passport-binding-row{padding:12px;column-gap:10px}.passport-binding-heading{flex-wrap:wrap;gap:5px 10px}}
+
+.premium-name,
+.profile-summary-text strong.premium-name {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+  color: #B763C8;
+}
+.premium-name-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.premium-name-badge {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  margin-inline-start: .3em;
+  flex: none;
+  object-fit: contain;
+}

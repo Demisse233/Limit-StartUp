@@ -8,3 +8,27 @@ ALLOWED_ORIGIN=http://127.0.0.1:5815
 # 测试用: 1x0000000000000000000000000000000AA 永远通过
 # 生产用: 在 https://dash.cloudflare.com Turnstile 后台拿
 TURNSTILE_SECRET=1x0000000000000000000000000000000AA
+
+# Resend 注册邮箱验证（未配置时禁止发送，不跳过验证）
+# API Key 仅存在本地 .dev.vars / Cloudflare Secret
+RESEND_API_KEY=
+# 仅填写已验证域名下的裸邮箱地址，不含显示名
+RESEND_FROM=
+# UTC 自然日应用级发送预算；默认 90，为其他邮件留出余量
+REGISTRATION_EMAIL_DAILY_LIMIT=90
+
+# 通行证第三方登录；客户端映射必须为单引号包裹的 JSON。
+PASSPORT_ORIGIN=https://www.demisse.cn
+PASSPORT_OAUTH_APPLE_CLIENT_ID=com.demisse.passport.web
+PASSPORT_APPLE_CLIENTS='{"com.demisse.passport.web":"apple-limit-passport"}'
+PASSPORT_APPLE_TEAM_ID=
+PASSPORT_APPLE_KEY_ID=
+# 完整 PEM 仅写入本地受保护配置 / Cloudflare Secret，勿提交。
+PASSPORT_APPLE_PRIVATE_KEY=
+PASSPORT_OAUTH_HUAWEI_CLIENT_ID=
+PASSPORT_HUAWEI_CLIENTS='{}'
+PASSPORT_OAUTH_HUAWEI_CLIENT_SECRET=
+
+# Native audiences must also be explicitly present in PASSPORT_*_CLIENTS.
+PASSPORT_NATIVE_APPLE_CLIENT_ID=com.demisse.limitrss.limitrssFlutter
+PASSPORT_NATIVE_HUAWEI_CLIENT_ID=6917614963110112454

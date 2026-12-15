@@ -136,10 +136,19 @@ test('personal management lists only the live account shares, supports filters a
  assert.equal((await listMyShares({env,request:request('',null)})).status,401);
  let data=await (await listMyShares({env,request:request('?user_id=owner')})).json();assert.equal(data.total,3);assert.ok(data.feeds.every(row=>row.title.startsWith('Reader')));
  const first=data.feeds.find(row=>row.title==='Reader first');assert.equal(first.visibility,'public');assert.equal(first.revision,0);
+ assert.equal(data.importCount,0);
+ const second=data.feeds.find(row=>row.title==='Reader second');
+ const ownerFeed=await DB.prepare("SELECT feed_id FROM plaza_contributions WHERE user_id='owner'").first();
+ for(const [id,copies,imports] of [[first.id,40,2],[second.id,30,3],[ownerFeed.feed_id,50,11]]){
+  await DB.prepare('INSERT INTO plaza_feed_stats (feed_id,copy_count,import_count) VALUES (?,?,?) ON CONFLICT(feed_id) DO UPDATE SET copy_count=excluded.copy_count,import_count=excluded.import_count').bind(id,copies,imports).run();
+ }
+ data=await (await listMyShares({env,request:request('?pageSize=1&page=2')})).json();
+ assert.equal(data.feeds.length,1);
+ assert.equal(data.importCount,5);
  await DB.prepare('UPDATE plaza_feed_controls SET hidden=1 WHERE feed_id=?').bind(first.id).run();
- data=await (await listMyShares({env,request:request('?state=hidden')})).json();assert.equal(data.total,1);assert.equal(data.feeds[0].id,first.id);
- data=await (await listMyShares({env,request:request('?q=second')})).json();assert.equal(data.total,1);assert.equal(data.feeds[0].title,'Reader second');
- data=await (await listMyShares({env,request:request('','owner')})).json();assert.equal(data.total,1);assert.equal(data.feeds[0].title,'Owner first');
+ data=await (await listMyShares({env,request:request('?state=hidden')})).json();assert.equal(data.total,1);assert.equal(data.feeds[0].id,first.id);assert.equal(data.importCount,2);
+ data=await (await listMyShares({env,request:request('?q=second')})).json();assert.equal(data.total,1);assert.equal(data.feeds[0].title,'Reader second');assert.equal(data.importCount,3);
+ data=await (await listMyShares({env,request:request('','owner')})).json();assert.equal(data.total,1);assert.equal(data.feeds[0].title,'Owner first');assert.equal(data.importCount,11);
  for(const method of ['POST','PUT','PATCH','DELETE'])assert.equal((await sharesRoute({env,request:new Request('https://site/api/limitrss/my-shares',{method})})).status,405);
  for(const method of ['GET','POST','PATCH','PUT'])assert.equal((await shareRoute({env,params:{id:first.id},request:new Request('https://site/api/limitrss/my-shares/'+first.id,{method})})).status,405);
  await DB.prepare("UPDATE users SET token_version=2 WHERE id='reader'").run();assert.equal((await listMyShares({env,request:request()})).status,401);

@@ -1,8 +1,191 @@
 {
   "versions": [
     {
+      "version": "0.10.1",
+      "date": "2026-12-15",
+      "platforms": [
+        {
+          "platform": "general",
+          "changes": []
+        },
+        {
+          "platform": "windows",
+          "changes": []
+        },
+        {
+          "platform": "mac",
+          "changes": []
+        },
+        {
+          "platform": "ios",
+          "changes": [
+            {
+              "kind": "change",
+              "text": "优化升级高级版页面 UI"
+            },
+            {
+              "kind": "fix",
+              "text": "修复无法升级高级版的问题"
+            }
+          ]
+        },
+        {
+          "platform": "android",
+          "changes": []
+        },
+        {
+          "platform": "harmony",
+          "changes": []
+        }
+      ]
+    },
+    {
+      "version": "0.10.0",
+      "date": "2026-12-13",
+      "platforms": [
+        {
+          "platform": "general",
+          "changes": [
+            {
+              "kind": "new",
+              "text": "新增订阅源以及订阅源分类排序功能"
+            },
+            {
+              "kind": "new",
+              "text": "新增文章中链接解析功能（当前仅支持 bilibili 链接解析，点击链接后视频按钮可显示出视频）"
+            },
+            {
+              "kind": "new",
+              "text": "移动端新增阅读页中使用音量键切换上下文章功能"
+            },
+            {
+              "kind": "new",
+              "text": "新增阅读统计功能"
+            },
+            {
+              "kind": "new",
+              "text": "OPML 导入时新增后台检测，新增允许添加失效源功能"
+            },
+            {
+              "kind": "change",
+              "text": "优化 Toast 通知 UI"
+            },
+            {
+              "kind": "change",
+              "text": "优化登录页面三方平台登录按钮的加载速度"
+            },
+            {
+              "kind": "change",
+              "text": "优化阅读页边界翻篇提示的显示效果"
+            },
+            {
+              "kind": "change",
+              "text": "优化账户换绑邮箱表单的显示效果"
+            },
+            {
+              "kind": "change",
+              "text": "优化 OPML 导入订阅源的重试机制"
+            },
+            {
+              "kind": "fix",
+              "text": "修复部分场景下 Toast 通知显示异常问题"
+            },
+            {
+              "kind": "fix",
+              "text": "修复新账户直接使用苹果账户或华为账户登录后，创建通行证弹窗显示异常问题"
+            }
+          ]
+        },
+        {
+          "platform": "windows",
+          "changes": [
+            {
+              "kind": "fix",
+              "text": "修复深色模式下部分页面字体颜色错误问题"
+            }
+          ]
+        },
+        {
+          "platform": "mac",
+          "changes": [
+            {
+              "kind": "new",
+              "text": "新增阅读页修改字体功能"
+            },
+            {
+              "kind": "fix",
+              "text": "修复阅读页点击查词后软件卡死"
+            }
+          ]
+        },
+        {
+          "platform": "ios",
+          "changes": [
+            {
+              "kind": "new",
+              "text": "新增高级版购买（Demo）"
+            },
+            {
+              "kind": "new",
+              "text": "新增阅读页修改字体功能"
+            },
+            {
+              "kind": "change",
+              "text": "优化平板端布局"
+            },
+            {
+              "kind": "change",
+              "text": "优化阅读页快速滚动时的掉帧问题"
+            },
+            {
+              "kind": "change",
+              "text": "优化页面直接转场露出的背景颜色"
+            },
+            {
+              "kind": "change",
+              "text": "优化部分页面在 iPhone duo 上的显示效果"
+            },
+            {
+              "kind": "fix",
+              "text": "修复阅读页点击查词后阅读页卡死"
+            },
+            {
+              "kind": "fix",
+              "text": "修复阅读页中视频控件异常问题"
+            },
+            {
+              "kind": "fix",
+              "text": "修复 iPhone duo 在折叠状态下旋转屏幕可能导致页面内容错位 【移除】暂时移除设置-支持开发者页面，待后续优化"
+            }
+          ]
+        },
+        {
+          "platform": "android",
+          "changes": [
+            {
+              "kind": "change",
+              "text": "优化阅读页快速滚动时的掉帧问题"
+            }
+          ]
+        },
+        {
+          "platform": "harmony",
+          "changes": [
+            {
+              "kind": "change",
+              "text": "优化阅读页快速滚动时的掉帧问题"
+            },
+            {
+              "kind": "fix",
+              "text": "修复阅读页点击查词后软件卡死"
+            }
+          ]
+        }
+      ]
+    },
+    {
       "version": "0.9.0",
-      "date": "2026-11-29",
+      "date": "2026-11-30",
       "platforms": [
         {
           "platform": "general",
@@ -33,18 +216,17 @@
             },
             {
               "kind": "change",
+              "text": "优化 AI 日报和 AI 翻译生成时的动画效果"
+            },
+            {
+              "kind": "change",
               "text": "优化查词界面 UI 布局"
             }
           ]
         },
         {
           "platform": "windows",
-          "changes": [
-            {
-              "kind": "fix",
-              "text": "修复深色模式下部分页面字体颜色错误问题"
-            }
-          ]
+          "changes": []
         },
         {
           "platform": "mac",
@@ -87,7 +269,20 @@
         },
         {
           "platform": "harmony",
-          "changes": []
+          "changes": [
+            {
+              "kind": "fix",
+              "text": "修复网络添加页面部分控件在弹窗出现后消失的问题"
+            },
+            {
+              "kind": "fix",
+              "text": "修复弹窗底部按钮点击无反应问题"
+            },
+            {
+              "kind": "fix",
+              "text": "修复播放卡片按钮点击后没有反馈问题"
+            }
+          ]
         }
       ]
     },
@@ -793,7 +988,12 @@
     }
   ],
   "warnings": [
-    "V0.9.0 的 harmony 段为空，已跳过",
+    "V0.10.1 的 general 段为空，已跳过",
+    "V0.10.1 的 windows 段为空，已跳过",
+    "V0.10.1 的 mac 段为空，已跳过",
+    "V0.10.1 的 android 段为空，已跳过",
+    "V0.10.1 的 harmony 段为空，已跳过",
+    "V0.9.0 的 windows 段为空，已跳过",
     "V0.8.0 的 windows 段为空，已跳过",
     "V0.8.0 的 mac 段为空，已跳过",
     "V0.8.0 的 android 段为空，已跳过",

@@ -16,5 +16,52 @@ export const onRequest=accountOperation('passport_oauth_callback',async({request
   }catch{}
  }
  // No tokens, provider body, account identifiers, scripts or redirect targets.
- return new Response(`<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Limit 通行证 / Passport</title><body><main><h1>${ok?'授权完成':'授权未完成'}</h1><p>${ok?'请返回原应用或原登录页面继续。':'请返回原登录页面重新尝试。'}</p><p lang="en">${ok?'Authorization complete. Return to the original app or sign-in page.':'Authorization was not completed. Return to the sign-in page and try again.'}</p></main></body></html>`,{status:ok?200:400,headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','Referrer-Policy':'no-referrer','Content-Security-Policy':"default-src 'none'; frame-ancestors 'none'; base-uri 'none'"}});
+ const copy = ok ? {
+  title: '授权完成',
+  heading: 'Authorization complete',
+  guidance: '请返回原应用或原登录页面继续。',
+  guidanceEn: 'Return to the original app or sign-in page.',
+ } : {
+  title: '授权未完成',
+  heading: 'Authorization was not completed',
+  guidance: '请返回原登录页面重新尝试。',
+  guidanceEn: 'Return to the sign-in page and try again.',
+ };
+ return new Response(`<!doctype html>
+<html lang="zh-CN">
+<head>
+ <meta charset="utf-8">
+ <meta name="viewport" content="width=device-width,initial-scale=1">
+ <title>Limit 通行证 / Passport</title>
+ <link rel="icon" href="/limitrss/assets/favicon.png">
+ <link rel="stylesheet" href="/limitrss/login/passport-result.css">
+</head>
+<body>
+ <header class="brand">
+  <img src="/limitrss/assets/icon.png" width="28" height="28" alt="">
+  <span>Limit 通行证 <span lang="en">/ Passport</span></span>
+ </header>
+ <main>
+  <article class="result${ok ? '' : ' result--incomplete'}">
+   <span class="result-icon" aria-hidden="true"></span>
+   <div>
+    <h1>${copy.title}</h1>
+    <p lang="en">${copy.heading}</p>
+   </div>
+   <div class="guidance">
+    <p>${copy.guidance}</p>
+    <p lang="en">${copy.guidanceEn}</p>
+   </div>
+  </article>
+ </main>
+</body>
+</html>`, {
+  status: ok ? 200 : 400,
+  headers: {
+   'Content-Type': 'text/html; charset=utf-8',
+   'Cache-Control': 'no-store',
+   'Referrer-Policy': 'no-referrer',
+   'Content-Security-Policy': "default-src 'none'; style-src 'self'; img-src 'self'; frame-ancestors 'none'; base-uri 'none'",
+  },
+ });
 });

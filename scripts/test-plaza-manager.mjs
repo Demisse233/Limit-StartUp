@@ -1,3 +1,4 @@
+import {attachAuthGuard} from './fixtures/auth-guard.mjs';
 import {issueCode} from './fixtures/registration-code.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
@@ -16,6 +17,7 @@ async function fixture(fn){
  const proxy=await getPlatformProxy({configPath:'wrangler.toml',persist:false});
  try {
   const DB=proxy.env.DB,env={DB,JWT_SECRET:'local-test-secret-for-plaza-manager'};
+  await attachAuthGuard(env);
   for(const sql of (SCHEMA_SQL+schema).replace(/--[^\n]*/g,'').split(';').filter(s=>s.trim()))await DB.prepare(sql).run();
   for(const [id,email]of [['admin','eric_demisse@163.com'],['reader','reader@example.com']])await DB.prepare('INSERT INTO users (id,email,password_salt,password_hash,created_at,updated_at) VALUES (?,?,?,?,0,0)').bind(id,email,'unused','unused').run();
   const tokens={};for(const id of ['admin','reader'])tokens[id]=await signJwt({sub:id,email:id==='admin'?'eric_demisse@163.com':'reader@example.com',tv:1},env.JWT_SECRET);
