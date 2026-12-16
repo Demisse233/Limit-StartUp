@@ -16,9 +16,9 @@ GitHub 查询失败时会打印警告并保留已有安装包清单，不会把�
 离线生成：`npm run sync:limitrss -- --offline`（保留已有包清单）。
 正常部署始终查询 GitHub，不使用离线参数。
 
-公开安装包仓库为 `Demisse233/LimitRSS_Releases`。Pages Functions 自动读取其公开
+Pages Functions 按需读取 CNB 的 limitrss/limitrss-downloads 公开
 Releases 清单（5 分钟缓存），提供 `/limitrss/data/downloads.json` 和原有固定下载
-JSON 地址，无须随每次发版重新部署网站。GitHub 临时故障时使用上次已确认清单；
+JSON 地址，无须随每次发版重新部署网站。CNB 临时故障时使用上次已确认清单；
 没有缓存时回退部署时生成的公开清单，不暴露任何私有仓库凭据。
 
 macOS 下载接口支持 `?arch=arm64` / `?arch=x86_64`，Windows 支持

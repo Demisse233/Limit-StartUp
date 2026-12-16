@@ -1,6 +1,6 @@
 // Public release assets only. Shared by build-time generation and Pages Functions.
 export const RELEASE_REPO = 'Demisse233/LimitRSS_Releases';
-const CNB_BASE = 'https://cnb.cool/limitrss/limitrss-downloads/-/releases';
+export const CNB_BASE = 'https://cnb.cool/limitrss/limitrss-downloads/-/releases';
 export const PLATFORM_VARIANTS = {
   mac: { arm64: 'mac-arm64', x86_64: 'mac-x86_64' },
   windows: { x64: 'windows-x64', arm64: 'windows-arm64' },

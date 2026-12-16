@@ -1,7 +1,7 @@
 /* 由 scripts/gen-update-api.mjs 自动生成，请勿手工编辑。 JSONP 式全局变量，供浏览器端直接读取，避免 CORS。 */
 window.LIMITRSS_UPDATE_INFO = {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-15T06:28:14.431Z",
+  "generatedAt": "2026-12-16T10:15:36.596Z",
   "product": "LimitRSS",
   "versions": {
     "latest": "0.10.1",
@@ -74,43 +74,43 @@ window.LIMITRSS_UPDATE_INFO = {
   "platforms": {
     "mac": {
       "label": "macOS",
-      "version": "0.9.0",
+      "version": "0.10.1",
       "available": true,
-      "upToDateWithLatest": false,
-      "downloadUrl": "https://cnb.cool/limitrss/limitrss-downloads/-/releases/download/v0.9.0/LimitRSS-0.9.0-macOS-arm64.dmg",
-      "fileName": "LimitRSS-0.9.0-macOS-arm64.dmg",
-      "releasePage": "https://cnb.cool/limitrss/limitrss-downloads/-/releases/tag/v0.9.0",
+      "upToDateWithLatest": true,
+      "downloadUrl": "https://cnb.cool/limitrss/limitrss-downloads/-/releases/download/v0.10.1/LimitRSS-0.10.1-macOS-arm64.dmg",
+      "fileName": "LimitRSS-0.10.1-macOS-arm64.dmg",
+      "releasePage": "https://cnb.cool/limitrss/limitrss-downloads/-/releases/tag/v0.10.1",
       "stableJson": "https://www.demisse.cn/limitrss/api/download/mac.json"
     },
     "windows": {
       "label": "Windows",
-      "version": "0.9.0",
+      "version": "0.10.1",
       "available": true,
-      "upToDateWithLatest": false,
-      "downloadUrl": "https://www.demisse.cn/limitrss/api/update-package/LimitRSS-0.9.0-Windows-x64.exe",
-      "directDownloadUrl": "https://cnb.cool/limitrss/limitrss-downloads/-/releases/download/v0.9.0/LimitRSS-0.9.0-Windows-x64.exe",
-      "fileName": "LimitRSS-0.9.0-Windows-x64.exe",
-      "releasePage": "https://cnb.cool/limitrss/limitrss-downloads/-/releases/tag/v0.9.0",
+      "upToDateWithLatest": true,
+      "downloadUrl": "https://www.demisse.cn/limitrss/api/update-package/LimitRSS-0.10.1-Windows-x64.exe",
+      "directDownloadUrl": "https://cnb.cool/limitrss/limitrss-downloads/-/releases/download/v0.10.1/LimitRSS-0.10.1-Windows-x64.exe",
+      "fileName": "LimitRSS-0.10.1-Windows-x64.exe",
+      "releasePage": "https://cnb.cool/limitrss/limitrss-downloads/-/releases/tag/v0.10.1",
       "stableJson": "https://www.demisse.cn/limitrss/api/download/windows.json"
     },
     "ios": {
       "label": "iOS",
-      "version": "0.9.0",
+      "version": "0.10.1",
       "available": true,
-      "upToDateWithLatest": false,
-      "downloadUrl": "https://cnb.cool/limitrss/limitrss-downloads/-/releases/download/v0.9.0/LimitRSS-0.9.0-iOS.ipa",
-      "fileName": "LimitRSS-0.9.0-iOS.ipa",
-      "releasePage": "https://cnb.cool/limitrss/limitrss-downloads/-/releases/tag/v0.9.0",
+      "upToDateWithLatest": true,
+      "downloadUrl": "https://cnb.cool/limitrss/limitrss-downloads/-/releases/download/v0.10.1/LimitRSS-0.10.1-iOS.ipa",
+      "fileName": "LimitRSS-0.10.1-iOS.ipa",
+      "releasePage": "https://cnb.cool/limitrss/limitrss-downloads/-/releases/tag/v0.10.1",
       "stableJson": "https://www.demisse.cn/limitrss/api/download/ios.json"
     },
     "android": {
       "label": "Android",
-      "version": "0.9.0",
+      "version": "0.10.1",
       "available": true,
-      "upToDateWithLatest": false,
-      "downloadUrl": "https://cnb.cool/limitrss/limitrss-downloads/-/releases/download/v0.9.0/LimitRSS-0.9.0-Android.apk",
-      "fileName": "LimitRSS-0.9.0-Android.apk",
-      "releasePage": "https://cnb.cool/limitrss/limitrss-downloads/-/releases/tag/v0.9.0",
+      "upToDateWithLatest": true,
+      "downloadUrl": "https://cnb.cool/limitrss/limitrss-downloads/-/releases/download/v0.10.1/LimitRSS-0.10.1-Android.apk",
+      "fileName": "LimitRSS-0.10.1-Android.apk",
+      "releasePage": "https://cnb.cool/limitrss/limitrss-downloads/-/releases/tag/v0.10.1",
       "stableJson": "https://www.demisse.cn/limitrss/api/download/android.json"
     },
     "harmony": {
@@ -128,8 +128,8 @@ window.LIMITRSS_UPDATE_INFO = {
     "changelog": "https://www.demisse.cn/limitrss/changelog",
     "downloads": "https://www.demisse.cn/limitrss/",
     "releasePage": "https://github.com/Demisse233/LimitRSS_Releases/releases",
-    "releasePageForVersion": "https://cnb.cool/limitrss/limitrss-downloads/-/releases/tag/v0.9.0",
-    "latestReleaseExists": false,
+    "releasePageForVersion": "https://cnb.cool/limitrss/limitrss-downloads/-/releases/tag/v0.10.1",
+    "latestReleaseExists": true,
     "downloadApi": "https://www.demisse.cn/limitrss/api/download/index.json"
   }
 };

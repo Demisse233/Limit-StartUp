@@ -94,3 +94,28 @@ test('Windows update feed supports old clients and preserves the direct CNB URL'
   fetch.mock.mockImplementationOnce(async () => new Response('<html>unavailable</html>'));
   assert.equal((await windowsInstaller(context)).status, 502);
 });
+
+test('edge refresh picks up CNB releases, skips drafts and preserves links during outages', async t => {
+  const base = releaseManifest([release('0.9.0',six)]);
+  let stored, calls = 0;
+  const context = {request:new Request('https://example.test/limitrss/data/downloads.json'),
+    env:{ASSETS:{fetch:async()=>Response.json(base)}}, waitUntil(){}};
+  globalThis.caches = {default:{
+    match:async()=>stored?.clone(), put:async(_,response)=>{ stored=response; },
+  }};
+  t.after(()=>{delete globalThis.caches;});
+  const published = release('0.10.1',six);
+  for (const asset of published.assets) asset.browser_download_url='https://cnb.cool/download';
+  t.mock.method(globalThis,'fetch',async()=>{
+    if (++calls>1) return new Response(null,{status:503});
+    return Response.json([published,{...release('0.11.0',six),assets:published.assets.map(a=>({...a,name:a.name.replace('0.10.1','0.11.0')})),draft:true}]);
+  });
+  const fresh = await loadManifest(context);
+  assert.match(resolvePackage(fresh,'android').url,/^https:\/\/cnb\.cool\/.*\/v0\.10\.1\//);
+  assert.deepEqual(await loadManifest(context),fresh);
+  assert.equal(calls,1);
+  stored=Response.json({checked:0,manifest:fresh});
+  assert.deepEqual(await loadManifest(context),{...fresh,stale:true});
+  stored=null;
+  assert.deepEqual(await loadManifest(context),{...base,stale:true});
+});
