@@ -209,3 +209,23 @@ test('failed historical counter archival rolls back the entire permanent deletio
  const response=await deleteMyShare({env,params:{id},request:new Request('https://site/api/limitrss/my-shares/'+id,{method:'DELETE',headers:{Authorization:'Bearer '+tokens.reader},body:JSON.stringify({revision:0})})});assert.equal(response.status,503);
  assert.ok(await DB.prepare('SELECT id FROM plaza_feeds WHERE id=?').bind(id).first());assert.equal((await DB.prepare('SELECT revision FROM plaza_feed_controls WHERE feed_id=?').bind(id).first()).revision,0);assert.equal((await DB.prepare('SELECT copy_count FROM plaza_feed_stats WHERE feed_id=?').bind(id).first()).copy_count,6);assert.equal((await DB.prepare('SELECT COUNT(*) AS n FROM plaza_share_audit').first()).n,0);assert.equal((await DB.prepare('SELECT COUNT(*) AS n FROM plaza_usage_archive').first()).n,0);
 }));
+
+test('sharer filter combines with language, category and health across public feeds only',()=>fixture(async({DB,env,req})=>{
+ await share({env,request:req([{url:'rsshub://github/trending'}])});
+ await share({env,request:req([{url:'rsshub://github/other'}],'owner')});
+ await DB.prepare("UPDATE plaza_feeds SET category='programming'").run();
+ await DB.prepare("UPDATE plaza_feed_stats SET language='en'").run();
+ const read=async params=>(await list({env,request:new Request('https://site/api/limitrss/plaza?includeSharers=1&'+params)})).json();
+ const all=await read('');
+ assert.equal(all.filters.sharers.length,2);
+ const key=all.filters.sharers.find(s=>s.nickname==='Reader').value;
+ assert.match(key,/^[a-f0-9]{32}$/);
+ const selected=await read('category=programming&language=en&status=unknown&sharer='+key);
+ assert.equal(selected.total,1);
+ assert.equal(selected.feeds[0].sharer.nickname,'Reader');
+ assert.equal(selected.filters.sharers.length,2);
+ assert.equal((await read('language=ja&sharer='+key)).total,0);
+ await DB.prepare('UPDATE plaza_feed_controls SET hidden=1 WHERE feed_id=?').bind(key).run();
+ const hidden=await read('sharer='+key);
+ assert.equal(hidden.total,0);assert.equal(hidden.filters.sharers.length,1);
+}));

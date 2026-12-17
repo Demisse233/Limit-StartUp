@@ -6,7 +6,7 @@
   <title>LimitRSS Plaza</title>
   <link rel="icon" href="../assets/favicon.png">
   <link rel="stylesheet" href="../styles.css?v=20261031-performance">
-  <link rel="stylesheet" href="style.css?v=20261205-premium">
+  <link rel="stylesheet" href="style.css?v=20261217-filter">
 </head>
 <body>
   <header class="nav glass plaza-nav">
@@ -49,8 +49,20 @@
     </section>
     <section class="controls">
       <label><span data-t="searchLabel">搜索</span><input id="search" type="search"></label>
-      <label><span data-t="category">分类</span><span class="select-field"><select id="category"><option value="">全部</option></select></span></label>
-      <label><span data-t="status">检测状态</span><span class="select-field"><select id="status"><option value="">全部</option></select></span></label>
+      <button type="button" id="filters-open" aria-haspopup="dialog" aria-controls="filters">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M3 7h4m4 0h10M3 17h10m4 0h4"/><circle cx="9" cy="7" r="2"/><circle cx="15" cy="17" r="2"/></svg>
+        <span data-t="filterTitle">筛选</span><span id="filter-count" hidden></span>
+      </button>
+      <dialog id="filters" class="plaza-account-dialog" aria-labelledby="filters-title">
+        <form id="filter-form">
+          <div class="account-dialog-heading"><h2 id="filters-title" data-t="filterTitle">筛选</h2><button type="button" id="filters-close" data-label="filterClose">×</button></div>
+          <label><span data-t="category"></span><span class="select-field"><select id="category"><option value="">全部</option></select></span></label>
+<label><span data-t="feedLanguage"></span><span class="select-field"><select id="filter-language"><option value="">全部</option></select></span></label>
+<label><span data-t="status"></span><span class="select-field"><select id="status"><option value="">全部</option></select></span></label>
+<label><span data-t="sharer"></span><span class="select-field"><select id="filter-sharer"><option value="">全部</option></select></span></label>
+<div class="filter-actions"><button type="button" id="filters-reset" data-t="filterReset">重置</button><button type="submit" data-t="filterApply">应用筛选</button></div>
+        </form>
+      </dialog>
     </section>
     <div class="list-heading"><h2 data-t="directory">订阅源目录</h2><p id="summary" role="status" aria-live="polite"></p></div>
     <p class="table-hint" data-t="scrollHint">左右滑动查看完整表格</p>
@@ -121,10 +133,10 @@
  </form>
 </dialog>
   <script src="../nav-controls.js?v=20261008-language" defer></script>
-  <script src="localization.js?v=20261217-rsshub" defer></script>
+  <script src="localization.js?v=20261217-filter" defer></script>
   <script src="community-uptime.js?v=20261026-blue-days" defer></script>
   <script src="health-tooltip.js?v=20261026-local-preview" defer></script>
   <script src="account-nav.js?v=20261205-premium" type="module"></script>
-  <script src="plaza.js?v=20261217-rsshub" type="module"></script>
+  <script src="plaza.js?v=20261217-filter" type="module"></script>
 </body>
 </html>

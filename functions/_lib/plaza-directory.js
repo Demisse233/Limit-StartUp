@@ -23,6 +23,15 @@ export async function listPlazaFeeds({request,env}) {
   const pageSize=[10,20,30,50].includes(Number(query.get('pageSize')))?Number(query.get('pageSize')):30;
   let page=Math.max(1,Math.min(10000,parseInt(query.get('page'))||1));
   const where=['published=1',"NOT EXISTS (SELECT 1 FROM plaza_feed_controls c WHERE c.feed_id=id AND (c.hidden=1 OR c.deleted_at IS NOT NULL))"],args=[];
+  const visibility=where.join(' AND ');
+  const sharer=query.get('sharer');
+  if(sharer==='anonymous')where.push('sharer_id IS NULL');
+  else if(sharer==='deleted')where.push("sharer_id='deleted'");
+  else if(sharer){
+   // Use a public feed as the selection key. Never expose account IDs.
+   where.push(`sharer_id=(SELECT sharer_id FROM directory WHERE id=? AND ${visibility})`);
+   args.push(sharer);
+  }
   if(q){where.push('(title LIKE ? ESCAPE \'\\\' OR url LIKE ? ESCAPE \'\\\')');const term=`%${q.replace(/[\\%_]/g,'\\$&')}%`;args.push(term,term);}
   if(categories.includes(category)){where.push('category=?');args.push(category);}
   if(statuses.includes(status)){where.push("(CASE WHEN lower(url) LIKE 'rsshub://%' THEN 'unknown' ELSE status END)=?");args.push(status);}
@@ -32,17 +41,22 @@ export async function listPlazaFeeds({request,env}) {
   }
   const source=`(SELECT f.*,CASE WHEN p.user_id='' THEN 'deleted' ELSE u.id END AS sharer_id,CASE WHEN p.user_id='' THEN '用户已注销' ELSE u.nickname END AS sharer_nickname,(u.avatar_b64 IS NOT NULL) AS sharer_avatar,s.language,COALESCE(s.copy_count,0) AS copy_count,COALESCE(s.import_count,0) AS import_count FROM plaza_feeds f LEFT JOIN plaza_feed_stats s ON s.feed_id=f.id LEFT JOIN plaza_contributions p ON p.feed_id=f.id LEFT JOIN users u ON u.id=p.user_id)`;
   const clause=where.join(' AND ');
+  const prefix=sharer && !['anonymous','deleted'].includes(sharer) ? `WITH directory AS ${source} ` : '';
   const sorts={popularity:'(copy_count+import_count) DESC,created_at DESC,id ASC',newest:'created_at DESC,id ASC',name:'title COLLATE NOCASE ASC,created_at DESC,id ASC'};
   const sort=Object.hasOwn(sorts,query.get('sort'))?query.get('sort'):'popularity';
-  const total=await env.DB.prepare(`SELECT COUNT(*) AS total FROM ${source} WHERE ${clause}`).bind(...args).first();
+  const total=await env.DB.prepare(`${prefix}SELECT COUNT(*) AS total FROM ${source} WHERE ${clause}`).bind(...args).first();
   page=Math.min(page,Math.max(1,Math.ceil(total.total/pageSize)));
-  const rows=await env.DB.prepare(`SELECT * FROM ${source} WHERE ${clause} ORDER BY ${sorts[sort]} LIMIT ? OFFSET ?`).bind(...args,pageSize,(page-1)*pageSize).all();
-  const [premiumUsers, languages] = await Promise.all([
+  const rows=await env.DB.prepare(`${prefix}SELECT * FROM ${source} WHERE ${clause} ORDER BY ${sorts[sort]} LIMIT ? OFFSET ?`).bind(...args,pageSize,(page-1)*pageSize).all();
+  const [sharers, premiumUsers, languages] = await Promise.all([
+    query.get('includeSharers')==='1' ? env.DB.prepare(`
+     SELECT CASE WHEN sharer_id IS NULL THEN 'anonymous' WHEN sharer_id='deleted' THEN 'deleted' ELSE MIN(id) END AS value,
+            sharer_nickname AS nickname
+     FROM ${source} WHERE ${visibility} GROUP BY sharer_id ORDER BY nickname COLLATE NOCASE,value`).all() : null,
     publicPremiumUsers(env, rows.results.map(row => row.sharer_id)),
     env.DB.prepare('SELECT DISTINCT lower(s.language) AS language FROM plaza_feeds f JOIN plaza_feed_stats s ON s.feed_id=f.id WHERE f.published=1 AND NOT EXISTS (SELECT 1 FROM plaza_feed_controls c WHERE c.feed_id=f.id AND (c.hidden=1 OR c.deleted_at IS NOT NULL)) AND s.language IS NOT NULL ORDER BY language').all(),
   ]);
   console.log(JSON.stringify({module:'plaza',event:'directory_loaded',page,count:rows.results.length,durationMs:Date.now()-started}));
-  return respond({schemaVersion:1,total:total.total,page,pageSize,sort,filters:{categories,statuses,languages:[...new Set(languages.results.map(row=>normalizeFeedLanguage(row.language)).filter(Boolean))]},feeds:rows.results.map(row => publicFeed({...row, sharer_premium: premiumUsers.has(String(row.sharer_id))}))});
+  return respond({schemaVersion:1,total:total.total,page,pageSize,sort,filters:{categories,statuses,sharers:sharers?.results,languages:[...new Set(languages.results.map(row=>normalizeFeedLanguage(row.language)).filter(Boolean))]},feeds:rows.results.map(row => publicFeed({...row, sharer_premium: premiumUsers.has(String(row.sharer_id))}))});
  }catch(error){
   console.log(JSON.stringify({module:'plaza',event:'directory_failed',errorType:error?.name,durationMs:Date.now()-started}));
   return respond({error:'unavailable'},503);
