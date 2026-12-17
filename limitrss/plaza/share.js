@@ -17,7 +17,7 @@ export function parseOpml(text){
 }
 export function canonicalUrl(value){const url=new URL(value.trim());if(!['http:','https:','rsshub:'].includes(url.protocol)||url.username||url.password)throw Error('invalidUrl');url.hash='';return url.href;}
 export function setupShare({t,onShared}){
- const categories=['technology','development','news','gaming','culture','life','other'];
+ const categories=globalThis.LimitRSSPlazaI18n.categories;
  let mode='rss',busy=false,operation='',rows=[],inputKey='',lastMessage='',lastCounts=null,generation=0,activeRequest;
  let opening=false,verified=false,openFailed=false,openSequence=0,openRequest;
  const fields=['share-url','share-file','rss-tab','opml-tab','share-category','share-language','share-close'];

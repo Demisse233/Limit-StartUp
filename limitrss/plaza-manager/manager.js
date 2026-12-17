@@ -1,6 +1,6 @@
 import {feedLanguages,feedLanguageName,normalizeFeedLanguage} from '../plaza/feed-languages.js?v=20261027-share-test';
 const strings=globalThis.LimitRSSPlazaI18n.managerCopy;
-const categories=['technology','development','news','gaming','culture','life','other'];
+const categories=globalThis.LimitRSSPlazaI18n.categories;
 const $=id=>document.getElementById(id);let language='zh';try{language=localStorage.getItem('limitrss-language')||localStorage.getItem('plaza-language')||(navigator.language.startsWith('zh')?'zh':'en');}catch{}
 let token;try{token=localStorage.getItem('ls_auth_token');}catch{}
 let view='feeds',page=1,total=0,records=[],editing=null,confirming=null,confirmBusy=false,requestGeneration=0,busy=false,noticeKey='';

@@ -41,11 +41,11 @@ test('manager requires a live authorized account; submitted email cannot grant p
 }));
 
 test('confirmed upload metadata is validated, survives checks and is never overwritten by duplicates',()=>fixture(async({DB,env,post})=>{
- let result=await post([{url:'https://example.com/rss',title:'Shared',category:'culture',language:'zh-hans'},{url:'https://example.com/bad',title:'Bad',category:'invalid',language:'en'},{url:'https://example.com/other',title:'Bad language',category:'news',language:'anything<script>'}]);
+ let result=await post([{url:'https://example.com/rss',title:'Shared',category:'reading',language:'zh-hans'},{url:'https://example.com/bad',title:'Bad',category:'invalid',language:'en'},{url:'https://example.com/other',title:'Bad language',category:'traditional-media',language:'anything<script>'}]);
  assert.deepEqual(result.results.map(x=>x.status),['created','rejected','rejected']);
  let row=await DB.prepare('SELECT * FROM plaza_feeds').first();await checkFeed(row,env,transport);
- const saved=await DB.prepare('SELECT f.category,s.language FROM plaza_feeds f JOIN plaza_feed_stats s ON s.feed_id=f.id').first();assert.deepEqual(saved,{category:'culture',language:'zh-hans'});
- result=await post([{url:'https://EXAMPLE.com/rss#anchor',title:'Overwrite',category:'gaming',language:'en'}]);assert.equal(result.results[0].status,'duplicate');
+ const saved=await DB.prepare('SELECT f.category,s.language FROM plaza_feeds f JOIN plaza_feed_stats s ON s.feed_id=f.id').first();assert.deepEqual(saved,{category:'reading',language:'zh-hans'});
+ result=await post([{url:'https://EXAMPLE.com/rss#anchor',title:'Overwrite',category:'game',language:'en'}]);assert.equal(result.results[0].status,'duplicate');
  assert.equal((await DB.prepare('SELECT title FROM plaza_feeds').first()).title,'Shared');
  assert.deepEqual(await DB.prepare('SELECT f.category,s.language FROM plaza_feeds f JOIN plaza_feed_stats s ON s.feed_id=f.id').first(),saved);
  await post([{url:'https://example.com/unknown',title:'Unspecified',category:'other',language:null}]);
@@ -55,11 +55,11 @@ test('confirmed upload metadata is validated, survives checks and is never overw
 
 test('edits are immediate, validated, audited and conflict-safe; URL changes reset health',()=>fixture(async({DB,env,req,post,mutate,publicList})=>{
  await post([{url:'https://example.com/rss',title:'Before'}]);let row=await DB.prepare('SELECT * FROM plaza_feeds').first();await checkFeed(row,env,transport);
- const edit={action:'edit',revision:0,title:'After',url:row.url,icon:'',category:'life',language:'ja'};
+ const edit={action:'edit',revision:0,title:'After',url:row.url,icon:'',category:'blog',language:'ja'};
  assert.equal((await mutate(row.id,edit,'reader')).status,403);
  assert.equal((await mutate(row.id,{...edit,url:'http://127.0.0.1/rss'})).status,400);
  assert.equal((await mutate(row.id,edit)).status,200);
- let visible=(await publicList()).feeds[0];assert.equal(visible.title,'After');assert.equal(visible.language,'ja');assert.equal(visible.category,'life');
+ let visible=(await publicList()).feeds[0];assert.equal(visible.title,'After');assert.equal(visible.language,'ja');assert.equal(visible.category,'blog');
  assert.equal((await mutate(row.id,{...edit,title:'Stale'})).status,409);
  row=await DB.prepare('SELECT * FROM plaza_feeds').first();await checkFeed(row,env,transport);
  assert.equal((await publicList()).feeds[0].language,'ja');
@@ -76,7 +76,7 @@ test('edits are immediate, validated, audited and conflict-safe; URL changes res
 }));
 
 test('hide/delete cover every public API and checker; restore stays hidden and duplicates stay duplicates',()=>fixture(async({DB,env,req,post,mutate,publicList})=>{
- await post([{url:'rsshub://github/trending',title:'Feed',category:'gaming',language:'en'}]);const row=await DB.prepare('SELECT * FROM plaza_feeds').first();
+ await post([{url:'rsshub://github/trending',title:'Feed',category:'game',language:'en'}]);const row=await DB.prepare('SELECT * FROM plaza_feeds').first();
  assert.equal((await publicList()).total,1);await mutate(row.id,{action:'hide',revision:0});
  assert.equal((await publicList()).total,0);
  assert.equal((await detail({env,params:{id:row.id}})).status,404);
@@ -84,7 +84,7 @@ test('hide/delete cover every public API and checker; restore stays hidden and d
  assert.equal((await publicWorker.fetch(new Request('https://api/api/limitrss/plaza/v1/feeds/'+row.id),env)).status,404);
  let pending;await checker.scheduled(null,env,{waitUntil:p=>pending=p});await pending;assert.equal((await publicList()).total,0);
  await mutate(row.id,{action:'delete',revision:1});
- assert.equal((await post([{url:row.url,title:'Duplicate',category:'news',language:'ja'}])).results[0].status,'duplicate');
+ assert.equal((await post([{url:row.url,title:'Duplicate',category:'traditional-media',language:'ja'}])).results[0].status,'duplicate');
  const managed=await (await listManaged({env,request:req('GET',null,'admin','?state=deleted')})).json();assert.equal(managed.total,1);
  await mutate(row.id,{action:'restore',revision:2});assert.equal((await publicList()).total,0);
  await mutate(row.id,{action:'show',revision:3});assert.equal((await publicList()).total,1);
@@ -94,10 +94,10 @@ test('an in-flight checker cannot republish deleted feeds or overwrite a newly e
  await post([{url:'https://example.com/rss',title:'Before'}]);let row=await DB.prepare('SELECT * FROM plaza_feeds').first();
  let edited=false;
  await checkFeed(row,env,async url=>{
-  if(!url.includes('dns-query')&&!edited){edited=true;assert.equal((await mutate(row.id,{action:'edit',revision:0,title:'Edited',url:'https://example.com/new',icon:'',category:'news',language:'zh-hans'})).status,200);}
+  if(!url.includes('dns-query')&&!edited){edited=true;assert.equal((await mutate(row.id,{action:'edit',revision:0,title:'Edited',url:'https://example.com/new',icon:'',category:'traditional-media',language:'zh-hans'})).status,200);}
   return transport(url);
  });
- row=await DB.prepare('SELECT * FROM plaza_feeds').first();assert.equal(row.url,'https://example.com/new');assert.equal(row.status,'pending');assert.equal(row.category,'news');
+ row=await DB.prepare('SELECT * FROM plaza_feeds').first();assert.equal(row.url,'https://example.com/new');assert.equal(row.status,'pending');assert.equal(row.category,'traditional-media');
  assert.equal((await DB.prepare('SELECT language FROM plaza_feed_stats WHERE feed_id=?').bind(row.id).first()).language,'zh-hans');
  await checkFeed(row,env,async url=>{
   if(!url.includes('dns-query'))assert.equal((await mutate(row.id,{action:'delete',revision:1})).status,200);
@@ -116,13 +116,13 @@ test('language dropdown codes are the only accepted metadata values, without leg
 
 
 test('manual rechecks require admin access, return real health results and preserve hidden/manual metadata',()=>fixture(async({DB,env,req,post,mutate,publicList})=>{
- await post([{url:'https://example.com/manual',title:'Manual',category:'culture',language:'ja'}]);
+ await post([{url:'https://example.com/manual',title:'Manual',category:'reading',language:'ja'}]);
  const row=await DB.prepare('SELECT * FROM plaza_feeds').first();
  let requests=0;const healthy=async(...args)=>{requests++;return transport(...args);};
  const retry=(revision=0,identity='admin',transportFn=healthy)=>recheckManaged({env,params:{id:row.id},request:req('POST',{revision},identity)},transportFn);
  assert.equal((await retry(0,null)).status,401);assert.equal((await retry(0,'reader')).status,403);assert.equal(requests,0);
  const success=await retry();assert.equal(success.status,200);assert.equal(success.headers.get('Cache-Control'),'no-store');assert.equal((await success.json()).status,'healthy');assert.equal(requests,2);
- let saved=await DB.prepare('SELECT * FROM plaza_feeds').first();assert.equal(saved.category,'culture');assert.ok(saved.checked_at);assert.equal((await DB.prepare('SELECT language FROM plaza_feed_stats').first()).language,'ja');
+ let saved=await DB.prepare('SELECT * FROM plaza_feeds').first();assert.equal(saved.category,'reading');assert.ok(saved.checked_at);assert.equal((await DB.prepare('SELECT language FROM plaza_feed_stats').first()).language,'ja');
  const failing=async url=>url.includes('dns-query')?transport(url):new Response('',{status:503});
  const failed=await retry(0,'admin',failing);assert.equal(failed.status,200);assert.deepEqual(await failed.json(),{ok:true,status:'degraded',reason:'http_503'});
  assert.equal((await retry()).status,200);assert.equal((await DB.prepare('SELECT failures FROM plaza_feeds').first()).failures,0);
@@ -137,7 +137,7 @@ test('manual rechecks require admin access, return real health results and prese
 test('manual recheck discards results after an intervening manager edit',()=>fixture(async({DB,env,req,post,mutate})=>{
  await post([{url:'https://example.com/race',title:'Before'}]);const row=await DB.prepare('SELECT * FROM plaza_feeds').first();
  const response=await recheckManaged({env,params:{id:row.id},request:req('POST',{revision:0})},async url=>{
-  if(!url.includes('dns-query'))await mutate(row.id,{action:'edit',revision:0,title:'Changed',url:'https://example.com/new',icon:'',category:'life',language:'en'});
+  if(!url.includes('dns-query'))await mutate(row.id,{action:'edit',revision:0,title:'Changed',url:'https://example.com/new',icon:'',category:'blog',language:'en'});
   return transport(url);
  });
  assert.equal(response.status,409);const saved=await DB.prepare('SELECT * FROM plaza_feeds').first();assert.equal(saved.title,'Changed');assert.equal(saved.status,'pending');assert.equal(saved.checked_at,null);

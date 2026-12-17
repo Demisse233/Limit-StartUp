@@ -67,7 +67,7 @@ test('feed statistics exclude unpublished, hidden and deleted entries and ignore
  for(let n=1;n<=5;n++)await DB.prepare('INSERT INTO plaza_feeds (id,url,title,created_at,published) VALUES (?,?,?,?,?)').bind(id(n),`https://example.com/${n}`,'Feed',0,n===2?0:1).run();
  await DB.prepare('INSERT INTO plaza_feed_controls (feed_id,hidden) VALUES (?,1)').bind(id(3)).run();
  await DB.prepare('INSERT INTO plaza_feed_controls (feed_id,deleted_at) VALUES (?,1)').bind(id(4)).run();
- const data=await (await stats({env,request:new Request('https://site/api/limitrss/plaza/stats?q=nomatch&category=gaming')})).json();
+ const data=await (await stats({env,request:new Request('https://site/api/limitrss/plaza/stats?q=nomatch&category=game')})).json();
  assert.equal(data.totalFeeds,2);
 }));
 

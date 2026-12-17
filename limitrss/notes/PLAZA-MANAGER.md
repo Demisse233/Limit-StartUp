@@ -19,7 +19,7 @@ Edits, visibility changes and reversible deletion write directly to D1. Restored
 
 ## 上传兼容 / Upload compatibility
 
-`POST /api/limitrss/plaza` 接受可选 `category` 和 `language`。分类必须是 `technology/development/news/gaming/culture/life/other` 之一；显式 `language: null` 或空字符串表示保留未标注。两字段各自存在时锁定对应用户选择。不提供字段的旧客户端继续使用原有自动识别。任何重复 URL 只返回 `duplicate`，不覆盖已有元数据。软件内建议识别和确认表单将在客户端后续适配，本次不修改安装包。
+`POST /api/limitrss/plaza` 接受可选 `category` 和 `language`。分类必须是 `popular/social-media/new-media/traditional-media/bbs/blog/programming/design/live/multimedia/picture/anime/program-update/university/forecast/travel/shopping/game/reading/government/study/journal/finance/sport/other` 之一；显式 `language: null` 或空字符串表示保留未标注。两字段各自存在时锁定对应用户选择。不提供字段的旧客户端继续使用原有自动识别。任何重复 URL 只返回 `duplicate`，不覆盖已有元数据。软件内建议识别和确认表单将在客户端后续适配，本次不修改安装包。
 
 Optional upload fields lock the confirmed metadata independently. Legacy clients still receive automatic classification/language detection. Duplicate URLs return `duplicate` without changing existing records. The client-side suggestion and confirmation UI is a separate follow-up.
 

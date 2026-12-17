@@ -14,10 +14,10 @@ test('public URLs preserve feed query strings but reject private destinations an
  assert.throws(()=>feedUrl('rsshub://github/trending?token=secret'));
 });
 test('validates RSS/Atom, rejects HTML/malformed XML/entities, classifies feed descriptions',()=>{
- assert.equal(parseFeed('<rss><channel><title>原神</title></channel></rss>').category,'gaming');
- assert.equal(parseFeed('<feed xmlns="http://www.w3.org/2005/Atom"><title>Blog</title><subtitle>Programming tutorials</subtitle></feed>').category,'development');
+ assert.equal(parseFeed('<rss><channel><title>原神</title></channel></rss>').category,'game');
+ assert.equal(parseFeed('<feed xmlns="http://www.w3.org/2005/Atom"><title>Blog</title><subtitle>Programming tutorials</subtitle></feed>').category,'programming');
  for(const xml of ['<html><title>Site</title></html>','<rss><channel></rss>','<!DOCTYPE rss><rss/>','<rss><channel><title></title></channel></rss>'])assert.throws(()=>parseFeed(xml));
- assert.equal(classify('Apple Newsroom'),'technology');
+ assert.equal(classify('Apple Newsroom'),'new-media');
 });
 test('anonymous upload, deduplication, public pending feeds, checks and recovery using actual D1',async()=>{
  const proxy=await getPlatformProxy({configPath:'wrangler.toml',persist:false});
@@ -37,7 +37,7 @@ test('anonymous upload, deduplication, public pending feeds, checks and recovery
   const result=await list('?q=Community%20blog&status=failed');
   assert.equal(result.total,1);assert.equal(result.feeds[0].status,'failed');
   assert.equal((await list('?status=pending')).total,0);
-  await checkFeed(row,env,transport);assert.equal((await list('?category=gaming')).total,1);assert.equal((await list('?q=missing')).total,0);
+  await checkFeed(row,env,transport);assert.equal((await list('?category=game')).total,1);assert.equal((await list('?q=missing')).total,0);
   response=await detail({env,params:{id:row.id}});assert.equal((await response.json()).title,'Community blog');
   assert.equal((await list()).feeds[0].status,'healthy');
   row=await DB.prepare('SELECT * FROM plaza_feeds').first();await checkFeed(row,env,async url=>url.includes('dns-query')?Response.json({Answer:[{type:1,data:'10.0.0.1'}]}):transport(url));
@@ -85,7 +85,7 @@ test('versioned app API exposes public metadata, filters, sort and direct D1 int
   const DB=proxy.env.DB,env={DB};for(const statement of (SCHEMA_SQL+schema).replace(/--[^\n]*/g,'').split(';').filter(x=>x.trim()))await DB.prepare(statement).run();
   const id=n=>n.toString(16).padStart(32,'0');
   for(let n=1;n<=4;n++) {
-   await DB.prepare('INSERT INTO plaza_feeds (id,url,title,category,status,created_at,published) VALUES (?,?,?,?,?,?,?)').bind(id(n),`https://example.com/${n}`,['Zebra','Alpha','Beta','Hidden'][n-1],n===1?'gaming':'development','healthy',n,n===4?0:1).run();
+   await DB.prepare('INSERT INTO plaza_feeds (id,url,title,category,status,created_at,published) VALUES (?,?,?,?,?,?,?)').bind(id(n),`https://example.com/${n}`,['Zebra','Alpha','Beta','Hidden'][n-1],n===1?'game':'programming','healthy',n,n===4?0:1).run();
    await DB.prepare('INSERT INTO plaza_feed_stats (feed_id,language,copy_count,import_count) VALUES (?,?,?,?)').bind(id(n),[null,'zh-cn','en','en'][n-1],n===1?5:0,0).run();
   }
   const url='https://api.example/api/limitrss/plaza/v1/feeds';
@@ -94,7 +94,7 @@ test('versioned app API exposes public metadata, filters, sort and direct D1 int
   for(const key of ['id','title','url','icon','category','language','status','checkedAt','createdAt','latencyMs','copyCount','importCount','popularity'])assert.ok(Object.hasOwn(result.feeds[0],key),key);
   assert.equal((await list('?language=zh')).feeds[0].id,id(2));
   assert.equal((await list('?language=unknown')).feeds[0].id,id(1));
-  assert.equal((await list('?q=Alpha&status=healthy&category=development')).total,1);
+  assert.equal((await list('?q=Alpha&status=healthy&category=programming')).total,1);
   assert.deepEqual((await list('?sort=name')).feeds.map(r=>r.title),['Alpha','Beta','Zebra']);
   assert.equal((await list('?sort=newest')).feeds[0].id,id(3));
   assert.equal((await versioned({env,request:new Request(url)})).status,200);
@@ -147,21 +147,21 @@ test('website icons prefer uploaded icons and publisher favicons without substit
 
 test('publisher identity, route rules, word boundaries, ambiguity and bounded article evidence',()=>{
  for(const [title,url,category] of [
- ['新闻','https://www.ithome.com/rss/','technology'],
- ['爱范儿','https://www.ifanr.com/feed','technology'],
- ['虎嗅','https://rss.huxiu.com/','technology'],
- ['异次元软件世界','https://www.iplaysoft.com/feed','technology'],
- ['绝区零 官网','https://news-api.amarea.cn/news/feed/zzz.web_cn','gaming'],
- ['Blog','rsshub://github/trending','development'],
- ['少数派','rsshub://sspai/index','technology'],
+ ['新闻','https://www.ithome.com/rss/','new-media'],
+ ['爱范儿','https://www.ifanr.com/feed','new-media'],
+ ['虎嗅','https://rss.huxiu.com/','new-media'],
+ ['异次元软件世界','https://www.iplaysoft.com/feed','new-media'],
+ ['绝区零 官网','https://news-api.amarea.cn/news/feed/zzz.web_cn','game'],
+ ['Blog','rsshub://github/trending','programming'],
+ ['少数派','rsshub://sspai/index','new-media'],
  ['Fake IT之家','https://ithome.com.attacker.example/rss','other'],
  ])assert.equal(classify(title,'',url),category);
  assert.equal(classify('Lifecycle digest'),'other');
  assert.equal(classify('Software development and gaming'),'other');
  assert.equal(classify('Personal blog','','',['Steam game review']),'other');
- assert.equal(classify('Personal blog','','',['Python coding','Programming guide','Developer tutorial','My cat']),'development');
+ assert.equal(classify('Personal blog','','',['Python coding','Programming guide','Developer tutorial','My cat']),'programming');
  const xml='<rss><channel><title>Blog</title>'+['编程教程','Python coding','程序员开发'].map(title=>`<item><title>${title}</title></item>`).join('')+'</channel></rss>';
- assert.equal(parseFeed(xml).category,'development');
+ assert.equal(parseFeed(xml).category,'programming');
 });
 
 test('manual corrections survive checks and failed checks retain established content classification',async()=>{
@@ -172,12 +172,12 @@ test('manual corrections survive checks and failed checks retain established con
   await DB.prepare('INSERT INTO plaza_feeds (id,url,title,created_at) VALUES (?,?,?,?)').bind(id,'https://example.com/rss','Personal blog',0).run();
   const transport=async url=>url.includes('dns-query')?Response.json({Answer:[{type:1,data:'1.1.1.1'}]}):new Response('<rss><channel><title>Blog</title><description>Programming tutorials</description></channel></rss>');
   let row=await DB.prepare('SELECT * FROM plaza_feeds').first();await checkFeed(row,env,transport);
-  row=await DB.prepare('SELECT * FROM plaza_feeds').first();assert.equal(row.category,'development');
+  row=await DB.prepare('SELECT * FROM plaza_feeds').first();assert.equal(row.category,'programming');
   await checkFeed(row,env,async()=>{throw Error('network_error')});
-  assert.equal((await DB.prepare('SELECT * FROM plaza_feeds').first()).category,'development');
-  await DB.prepare("UPDATE plaza_classification SET override_category='culture'").run();
+  assert.equal((await DB.prepare('SELECT * FROM plaza_feeds').first()).category,'programming');
+  await DB.prepare("UPDATE plaza_classification SET override_category='reading'").run();
   row=await DB.prepare('SELECT * FROM plaza_feeds').first();await checkFeed(row,env,transport);
-  assert.equal((await DB.prepare('SELECT * FROM plaza_feeds').first()).category,'culture');
+  assert.equal((await DB.prepare('SELECT * FROM plaza_feeds').first()).category,'reading');
  }finally{await proxy.dispose();}
 });
 
@@ -188,18 +188,38 @@ test('historical RSSHub categories migrate in bounded batches without health fet
  try {
   const DB=proxy.env.DB,env={DB};for(const statement of (SCHEMA_SQL+schema).replace(/--[^\n]*/g,'').split(';').filter(x=>x.trim()))await DB.prepare(statement).run();
   const id=n=>n.toString(16).padStart(32,'0');
-  for(let n=1;n<=7;n++)await DB.prepare('INSERT INTO plaza_feeds (id,url,title,category,created_at) VALUES (?,?,?,?,?)').bind(id(n),`rsshub://github/trending/${n}`,'Custom name','life',0).run();
-  const sql=execFileSync(process.execPath,['scripts/plaza-category-override.mjs',id(1),'culture'],{encoding:'utf8'});
+  for(let n=1;n<=7;n++)await DB.prepare('INSERT INTO plaza_feeds (id,url,title,category,created_at) VALUES (?,?,?,?,?)').bind(id(n),`rsshub://github/trending/${n}`,'Custom name','blog',0).run();
+  const sql=execFileSync(process.execPath,['scripts/plaza-category-override.mjs',id(1),'reading'],{encoding:'utf8'});
   for(const statement of sql.split(';').filter(x=>x.trim()))await DB.prepare(statement).run();
   const tick=async()=>{let pending;await checker.scheduled(null,env,{waitUntil:p=>pending=p});await pending;};
-  await tick();assert.equal((await DB.prepare('SELECT COUNT(*) AS n FROM plaza_classification WHERE version=2').first()).n,5);
-  await tick();assert.equal((await DB.prepare('SELECT COUNT(*) AS n FROM plaza_classification WHERE version=2').first()).n,7);
-  assert.equal((await DB.prepare('SELECT category FROM plaza_feeds WHERE id=?').bind(id(1)).first()).category,'culture');
-  assert.equal((await DB.prepare("SELECT COUNT(*) AS n FROM plaza_feeds WHERE category='development'").first()).n,6);
+  await tick();assert.equal((await DB.prepare('SELECT COUNT(*) AS n FROM plaza_classification WHERE version=3').first()).n,5);
+  await tick();assert.equal((await DB.prepare('SELECT COUNT(*) AS n FROM plaza_classification WHERE version=3').first()).n,7);
+  assert.equal((await DB.prepare('SELECT category FROM plaza_feeds WHERE id=?').bind(id(1)).first()).category,'reading');
+  assert.equal((await DB.prepare("SELECT COUNT(*) AS n FROM plaza_feeds WHERE category='programming'").first()).n,6);
   const reset=execFileSync(process.execPath,['scripts/plaza-category-override.mjs',id(1),'auto'],{encoding:'utf8'});
   for(const statement of reset.split(';').filter(x=>x.trim()))await DB.prepare(statement).run();
-  await tick();assert.equal((await DB.prepare('SELECT category FROM plaza_feeds WHERE id=?').bind(id(1)).first()).category,'development');
+  await tick();assert.equal((await DB.prepare('SELECT category FROM plaza_feeds WHERE id=?').bind(id(1)).first()).category,'programming');
  }finally{await proxy.dispose();}
 });
 
 test('legacy HTTP upload requires authentication',async()=>assert.equal((await authenticatedUpload({env:{},request:new Request('https://site/api/limitrss/plaza',{method:'POST'})})).status,401));
+
+test('Plaza uses the same bilingual RSSHub categories for upload, moderation and directory',async()=>{
+ const {categories}=await import('../functions/_lib/plaza.js');
+ const {categoryValue}=await import('../functions/_lib/plaza-metadata.js');
+ const {readFileSync}=await import('node:fs');
+ const {runInNewContext}=await import('node:vm');
+ const ui={document:{readyState:'loading',addEventListener(){}},navigator:{language:'zh'}};
+ runInNewContext(readFileSync('limitrss/plaza/localization.js','utf8'),ui);
+ const {copy,managerCopy,categories:options}=ui.LimitRSSPlazaI18n;
+ assert.deepEqual([...options],categories);
+ assert.equal(new Set(categories).size,25);
+ for(const code of categories){
+  assert.equal(categoryValue(code),code);
+  for(const locale of ['zh','en']){
+   assert.ok(copy[locale][code]);
+   assert.equal(copy[locale][code],managerCopy[locale][code]);
+  }
+ }
+ assert.throws(()=>categoryValue('technology'),/invalid_category/);
+});

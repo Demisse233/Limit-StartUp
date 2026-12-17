@@ -34,10 +34,10 @@ test('testing requires a live account, performs no insertion, and sharing uses t
  assert.equal((await post(testFeeds,[{url:'https://example.com/pass'}],null)).status,401);assert.equal(fetches,0);
  const tested=await post(testFeeds,[{url:'https://example.com/pass'}]);assert.equal(tested.status,200);assert.equal(tested.results[0].status,'passed');assert.equal(tested.results[0].language,'en');assert.equal((await DB.prepare('SELECT COUNT(*) AS n FROM plaza_feeds').first()).n,0);
  const receipt=tested.results[0].receipt;assert.equal(await getAuthUser(new Request('https://site',{headers:{Authorization:'Bearer '+receipt}}),env),null,'A test receipt cannot authenticate as an account token');
- const before=fetches;const shared=await post(share,[{url:'https://example.com/pass',receipt,category:'life',language:'zh-hant'}]);assert.equal(shared.results[0].status,'created');assert.equal(fetches,before);
+ const before=fetches;const shared=await post(share,[{url:'https://example.com/pass',receipt,category:'blog',language:'zh-hant'}]);assert.equal(shared.results[0].status,'created');assert.equal(fetches,before);
  const saved=await DB.prepare('SELECT f.*,s.language,c.language_locked,x.override_category FROM plaza_feeds f JOIN plaza_feed_stats s ON s.feed_id=f.id JOIN plaza_feed_controls c ON c.feed_id=f.id JOIN plaza_classification x ON x.feed_id=f.id').first();
- assert.equal(saved.status,'healthy');assert.equal(saved.published,1);assert.equal(saved.category,'life');assert.equal(saved.language,'zh-hant');assert.equal(saved.language_locked,1);assert.equal(saved.override_category,'life');
- await checkFeed(saved,env,transport);const preserved=await DB.prepare('SELECT f.category,s.language FROM plaza_feeds f JOIN plaza_feed_stats s ON s.feed_id=f.id').first();assert.deepEqual(preserved,{category:'life',language:'zh-hant'});
+ assert.equal(saved.status,'healthy');assert.equal(saved.published,1);assert.equal(saved.category,'blog');assert.equal(saved.language,'zh-hant');assert.equal(saved.language_locked,1);assert.equal(saved.override_category,'blog');
+ await checkFeed(saved,env,transport);const preserved=await DB.prepare('SELECT f.category,s.language FROM plaza_feeds f JOIN plaza_feed_stats s ON s.feed_id=f.id').first();assert.deepEqual(preserved,{category:'blog',language:'zh-hant'});
 }));
 
 test('automatic suggestions stay unlocked while manual category and language are preserved independently',t=>fixture(async({DB,env,post})=>{
@@ -51,7 +51,7 @@ test('failed tests require explicit force and become public with an issue status
  t.mock.method(globalThis,'fetch',async url=>String(url).includes('dns-query')?transport(url):new Response('',{status:503}));
  const url='https://example.com/fail',tested=(await post(testFeeds,[{url}])).results[0];assert.equal(tested.status,'failed');assert.equal(tested.code,'http_503');assert.ok(tested.receipt);
  assert.equal((await post(share,[{url,receipt:tested.receipt}])).results[0].status,'rejected');assert.equal((await DB.prepare('SELECT COUNT(*) AS n FROM plaza_feeds').first()).n,0);
- const saved=await post(share,[{url,receipt:tested.receipt,force:true,category:'news',language:'en'}]);assert.equal(saved.results[0].status,'created');
+ const saved=await post(share,[{url,receipt:tested.receipt,force:true,category:'traditional-media',language:'en'}]);assert.equal(saved.results[0].status,'created');
  const row=await DB.prepare('SELECT * FROM plaza_feeds').first();assert.equal(row.status,'degraded');assert.equal(row.published,1);assert.equal(row.reason,'http_503');assert.equal(row.failures,1);
  await checkFeed(row,env,globalThis.fetch);assert.equal((await DB.prepare('SELECT published FROM plaza_feeds').first()).published,1);
 }));
@@ -60,7 +60,7 @@ test('private origins and credential URLs cannot be forced, including mixed-batc
  t.mock.method(globalThis,'fetch',async url=>String(url).includes('dns-query')?Response.json({Answer:[{type:1,data:'127.0.0.1'}]}):new Response(xml()));
  const tested=await post(testFeeds,[{url:'http://127.0.0.1/rss'},{url:'https://example.com/private'},{url:'https://example.com/rss?token=secret'},{url:'rsshub://github/trending'}]);
  assert.deepEqual(tested.results.map(row=>row.status),['blocked','blocked','blocked','unknown']);for(const row of tested.results.slice(0,3))assert.ok(!row.receipt);
- const result=await post(share,[{url:'https://example.com/private',force:true},{url:'rsshub://github/trending',receipt:tested.results[3].receipt,category:'development',language:'en'}]);assert.deepEqual(result.results.map(row=>[row.index,row.status]),[[0,'rejected'],[1,'created']]);assert.equal((await DB.prepare('SELECT COUNT(*) AS n FROM plaza_feeds').first()).n,1);
+ const result=await post(share,[{url:'https://example.com/private',force:true},{url:'rsshub://github/trending',receipt:tested.results[3].receipt,category:'programming',language:'en'}]);assert.deepEqual(result.results.map(row=>[row.index,row.status]),[[0,'rejected'],[1,'created']]);assert.equal((await DB.prepare('SELECT COUNT(*) AS n FROM plaza_feeds').first()).n,1);
 }));
 
 test('receipts reject tampering, different accounts, changed URLs, expiration and invalid metadata',t=>fixture(async({DB,env,post})=>{
@@ -72,9 +72,9 @@ test('receipts reject tampering, different accounts, changed URLs, expiration an
 
 test('duplicate shares never replace the original account or its metadata; test batches validate size',t=>fixture(async({DB,post})=>{
  t.mock.method(globalThis,'fetch',transport);const url='https://example.com/duplicate';const receipt=(await post(testFeeds,[{url}])).results[0].receipt;
- await post(share,[{url,receipt,category:'gaming',language:'ja'}]);assert.equal((await post(testFeeds,[{url}],'other')).results[0].status,'duplicate');
- assert.equal((await post(share,[{url,category:'life',language:'en'}],'other')).results[0].status,'duplicate');
- assert.deepEqual(await DB.prepare('SELECT c.user_id,f.category,s.language FROM plaza_contributions c JOIN plaza_feeds f ON c.feed_id=f.id JOIN plaza_feed_stats s ON s.feed_id=f.id').first(),{user_id:'reader',category:'gaming',language:'ja'});
+ await post(share,[{url,receipt,category:'game',language:'ja'}]);assert.equal((await post(testFeeds,[{url}],'other')).results[0].status,'duplicate');
+ assert.equal((await post(share,[{url,category:'blog',language:'en'}],'other')).results[0].status,'duplicate');
+ assert.deepEqual(await DB.prepare('SELECT c.user_id,f.category,s.language FROM plaza_contributions c JOIN plaza_feeds f ON c.feed_id=f.id JOIN plaza_feed_stats s ON s.feed_id=f.id').first(),{user_id:'reader',category:'game',language:'ja'});
  assert.equal((await post(testFeeds,[])).status,400);assert.equal((await post(testFeeds,Array.from({length:11},()=>({url})))).status,400);
 }));
 

@@ -21,7 +21,7 @@ CREATE INDEX IF NOT EXISTS plaza_audit_time ON plaza_admin_audit(created_at);
 
 CREATE TABLE IF NOT EXISTS plaza_classification (
  feed_id TEXT PRIMARY KEY,
- override_category TEXT CHECK(override_category IN ('technology','development','news','gaming','culture','life','other')),
+ override_category TEXT CHECK(override_category IN ('popular','social-media','new-media','traditional-media','bbs','blog','programming','design','live','multimedia','picture','anime','program-update','university','forecast','travel','shopping','game','reading','government','study','journal','finance','sport','other')),
  version INTEGER NOT NULL DEFAULT 0,
  source TEXT,
  updated_at INTEGER
@@ -63,7 +63,7 @@ CREATE INDEX IF NOT EXISTS plaza_due ON plaza_feeds(next_check);
 CREATE INDEX IF NOT EXISTS plaza_public ON plaza_feeds(published,category,status);
 CREATE TABLE IF NOT EXISTS plaza_limits (key TEXT PRIMARY KEY, count INTEGER NOT NULL, expires INTEGER NOT NULL);
 `;
-export const categories = ['technology','development','news','gaming','culture','life','other'];
+export const categories = ['popular','social-media','new-media','traditional-media','bbs','blog','programming','design','live','multimedia','picture','anime','program-update','university','forecast','travel','shopping','game','reading','government','study','journal','finance','sport','other'];
 export function publicUrl(raw) {
  if (typeof raw !== 'string' || raw.length > 2048) throw new Error('invalid_url');
  const url = new URL(raw.trim());
