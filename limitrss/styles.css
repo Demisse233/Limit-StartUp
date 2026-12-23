@@ -1387,6 +1387,114 @@ section[id] { scroll-margin-top: 61px; }
   font-weight: 500;
 }
 
+/* ---------- One More Thing: LimitRSS Lite ---------- */
+.lite-section {
+  margin-top: 40px;
+}
+
+.lite-divider {
+  height: 1px;
+  background: linear-gradient(90deg,
+    transparent,
+    var(--border-strong) 12%,
+    var(--border-strong) 88%,
+    transparent);
+}
+
+.lite-block {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  margin-top: 28px;
+}
+
+.lite-eyebrow {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-3);
+  text-align: center;
+}
+
+.lite-card {
+  width: 100%;
+  max-width: 620px;
+  margin: 0 auto;
+  grid-template-columns: auto 1fr auto;
+}
+
+.lite-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.lite-logo {
+  width: 46px;
+  height: 46px;
+}
+
+.lite-title {
+  margin: 0;
+  font-size: clamp(24px, 3vw, 32px);
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  color: var(--text);
+}
+
+.lite-logo-tile {
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.lite-logo-tile img {
+  width: 26px;
+  height: 26px;
+}
+
+.lite-plugin-title {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.lite-title-strong {
+  font-weight: 700;
+  color: var(--text);
+}
+
+.lite-title-light {
+  font-weight: 300;
+  /* 与 LimitRSS Lite 图标一致的橘色渐变 */
+  color: #f97512;
+  background: linear-gradient(135deg, #fc820b 0%, #f7691a 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.lite-cta {
+  flex-wrap: wrap;
+  row-gap: 10px;
+}
+
+.lite-steps {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--bg-elev);
+  color: var(--text-2);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
 /* ---------- CTA ---------- */
 .cta-section { padding-bottom: 120px; }
 

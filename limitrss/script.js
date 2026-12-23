@@ -337,6 +337,34 @@
       downloadManifest = manifest;renderDownloads();
     }).catch(() => { /* Keep unavailable buttons disabled, never point to missing assets. */ });
 
+  // ---------- 思源笔记插件最新版本（GitHub Release） ----------
+  (function loadPluginVersion() {
+    const badge = document.querySelector('[data-plugin-version]');
+    if (!badge) return;
+    const cacheKey = 'limitrss:siyuan-plugin-version';
+    try {
+      const cached = JSON.parse(localStorage.getItem(cacheKey) || 'null');
+      if (cached && /^\d+\.\d+\.\d+$/.test(cached.version) && Date.now() - cached.savedAt < 60 * 60 * 1000) {
+        badge.textContent = `v${cached.version}`;
+        return;
+      }
+    } catch (e) { /* ignore */ }
+    fetch('https://api.github.com/repos/Demisse233/LimitRSS/releases/latest', {
+      headers: { Accept: 'application/vnd.github+json' },
+      signal: AbortSignal.timeout(8000),
+    })
+      .then(response => response.ok ? response.json() : null)
+      .then(release => {
+        const match = /^v?(\d+\.\d+\.\d+)$/.exec(release?.tag_name || '');
+        if (!match) return;
+        badge.textContent = `v${match[1]}`;
+        try {
+          localStorage.setItem(cacheKey, JSON.stringify({ version: match[1], savedAt: Date.now() }));
+        } catch (e) { /* ignore */ }
+      })
+      .catch(() => { /* Keep static fallback version. */ });
+  })();
+
   // ---------- Hero · 光波扫描点阵动画 ----------
   // 一次一道光波从 logo 背后缓慢扩散（粗渐变环，外缘深内缘浅），
   // 发射瞬间 logo 放大再回缩；波前扫到目标点时该点"长出"订阅源图标并推开
