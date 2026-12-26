@@ -1,6 +1,6 @@
 -- Historical single-store fixture only. For a new environment use migrations/split/.
 -- D1 数据库初始化
--- 部署后执行: wrangler d1 execute limit-startup-db --file=schema.sql
+-- 只用于本地历史单库测试，禁止向正式环境执行。
 
 CREATE TABLE IF NOT EXISTS users (
   id TEXT PRIMARY KEY,

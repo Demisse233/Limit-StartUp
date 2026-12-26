@@ -28,8 +28,8 @@ Optional upload fields lock the confirmed metadata independently. Legacy clients
 本地验证后，经用户确认进行首次部署。数据库 schema 必须先创建，Pages、checker 和独立 app API Worker 必须一起升级；保留所有现有记录，不执行删除。若旧分类 schema 还没应用，也需先应用一次。不要只部署页面，否则旧 Worker 可能重新公开下架来源。
 
 ```sh
-npx wrangler d1 execute limit-startup-db --remote --file workers/plaza-checker/classification-schema.sql
-npx wrangler d1 execute limit-startup-db --remote --file workers/plaza-checker/management-schema.sql
+npx wrangler d1 execute limitrss-db --remote --file workers/plaza-checker/classification-schema.sql
+npx wrangler d1 execute limitrss-db --remote --file workers/plaza-checker/management-schema.sql
 bash scripts/deploy.sh
 npx wrangler deploy --config workers/plaza-checker/wrangler.toml
 npx wrangler deploy --config workers/plaza-api/wrangler.toml

@@ -24,7 +24,7 @@
 ```sh
 npm ci
 npm run test:plaza
-npx wrangler d1 execute limit-startup-db --local --file workers/plaza-checker/schema.sql
+npx wrangler d1 execute limitrss-db --local --file workers/plaza-checker/schema.sql
 npx wrangler pages dev . --port 8788
 npx wrangler deploy --dry-run --config workers/plaza-checker/wrangler.toml
 ```
@@ -32,7 +32,7 @@ npx wrangler deploy --dry-run --config workers/plaza-checker/wrangler.toml
 用户确认后依次：
 
 ```sh
-npx wrangler d1 execute limit-startup-db --remote --file workers/plaza-checker/schema.sql
+npx wrangler d1 execute limitrss-db --remote --file workers/plaza-checker/schema.sql
 npx wrangler deploy --config workers/plaza-checker/wrangler.toml
 bash scripts/deploy.sh
 ```
@@ -60,7 +60,7 @@ UPDATE plaza_feeds SET published=0,next_check=9007199254740991 WHERE id='<核对
 部署此改动前先运行数据库迁移，且同步部署检测 Worker：
 
 ```sh
-npx wrangler d1 execute limit-startup-db --remote --file migrations/20261007-plaza-popularity.sql
+npx wrangler d1 execute limitrss-db --remote --file migrations/20261007-plaza-popularity.sql
 npx wrangler deploy --config workers/plaza-checker/wrangler.toml
 bash scripts/deploy.sh
 ```
@@ -118,7 +118,7 @@ package.json 与 package-lock.json 必须随代码提交。npm run build 会把 
 先执行 `migrations/20261026-plaza-contributions.sql`，再部署 Pages。该迁移只新增关联表，并按所有者要求将历史未归属的来源关联到现有 Demisse 账号；明确限定历史时间，不认领之后的匿名上传，不覆盖已有归属，不修改热度计数。部署前先确认该账号存在，迁移后核对未归属历史记录数为 0。
 
 ```sh
-npx wrangler d1 execute limit-startup-db --remote --file migrations/20261026-plaza-contributions.sql
+npx wrangler d1 execute limitrss-db --remote --file migrations/20261026-plaza-contributions.sql
 # 核验历史归属后再执行
 bash scripts/deploy.sh
 ```

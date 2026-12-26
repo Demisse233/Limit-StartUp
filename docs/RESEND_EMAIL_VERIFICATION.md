@@ -46,7 +46,7 @@ Tests use temporary D1 and mocked external services. No real mail is sent.
 Configure the sender first, then apply the additive migration before deploying the new worker.
 
 ```bash
-npx wrangler d1 execute limit-startup-db --remote --file migrations/20261119-registration-email.sql
+npx wrangler d1 execute limit-passport-db --remote --file migrations/20261119-registration-email.sql
 bash scripts/deploy.sh
 ```
 

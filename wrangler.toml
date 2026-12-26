@@ -29,8 +29,8 @@ database_id = "f4969944-f001-419b-a318-f26067c5c4dc"
 
 [[d1_databases]]
 binding = "STARTUP_DB"
-database_name = "limit-startup-app-db"
-database_id = "23c99091-4c9c-4760-92cb-bdf458bc4ec0"
+database_name = "limit-startup-db"
+database_id = "de871d75-01ee-4fbc-a7af-62fddb23e6ff"
 
 [[d1_databases]]
 binding = "LIMITRSS_DB"

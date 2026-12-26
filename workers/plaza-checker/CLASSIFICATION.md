@@ -11,7 +11,7 @@ Publisher domains and known routes take priority. Otherwise bounded title, descr
 After local validation and user approval, apply the additive schema before deploying Pages and the checker:
 
 ```sh
-npx wrangler d1 execute limit-startup-db --remote --file workers/plaza-checker/classification-schema.sql
+npx wrangler d1 execute limitrss-db --remote --file workers/plaza-checker/classification-schema.sql
 bash scripts/deploy.sh
 npx wrangler deploy --config workers/plaza-checker/wrangler.toml
 ```
@@ -28,7 +28,7 @@ Only a D1 administrator can correct categories. Generate and review SQL first (t
 
 ```sh
 node scripts/plaza-category-override.mjs <32位订阅源ID> new-media > /tmp/plaza-category.sql
-npx wrangler d1 execute limit-startup-db --remote --file /tmp/plaza-category.sql
+npx wrangler d1 execute limitrss-db --remote --file /tmp/plaza-category.sql
 ```
 
 可选 / Categories: popular、social-media、new-media、traditional-media、bbs、blog、programming、design、live、multimedia、picture、anime、program-update、university、forecast、travel、shopping、game、reading、government、study、journal、finance、sport、other.

@@ -18,7 +18,7 @@ test('isolated bindings retain UID, sync state and support retry after partial d
  const env={...proxy.env,JWT_SECRET:'fixture',AUTH_GUARD:fixedGuard(true)};
  assert.equal(env.DB,undefined);
  const {PASSPORT_DB:p,STARTUP_DB:s,LIMITRSS_DB:r,LIMITRSS_IAP_SANDBOX_DB:b}=env;
- for(const [db,name] of [[p,'limit-passport-db'],[s,'limit-startup-app-db'],[r,'limitrss-db'],[b,'limitrss-db']]){
+ for(const [db,name] of [[p,'limit-passport-db'],[s,'limit-startup-db'],[r,'limitrss-db'],[b,'limitrss-db']]){
   const sql=await readFile('migrations/split/'+name+'.sql','utf8');
   for(const statement of sql.replace(/--[^\n]*/g,'').split(/;(?=\s*(?:CREATE\b|INSERT\b|$))/).filter(x=>x.trim()))
    await db.prepare(statement).run();
