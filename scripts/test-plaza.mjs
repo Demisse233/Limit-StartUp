@@ -20,7 +20,7 @@ test('validates RSS/Atom, rejects HTML/malformed XML/entities, classifies feed d
  assert.equal(classify('Apple Newsroom'),'new-media');
 });
 test('anonymous upload, deduplication, public pending feeds, checks and recovery using actual D1',async()=>{
- const proxy=await getPlatformProxy({configPath:'wrangler.toml',persist:false});
+ const proxy=await getPlatformProxy({configPath:'scripts/fixture.toml',persist:false});
  try{
   const DB=proxy.env.DB;for(const statement of (SCHEMA_SQL+schema).replace(/--[^\n]*/g,'').split(';').filter(x=>x.trim()))await DB.prepare(statement).run();const env={DB};
   const post=feeds=>onRequestPost({env,request:new Request('https://site/api/limitrss/plaza',{method:'POST',headers:{'CF-Connecting-IP':'1.2.3.4'},body:JSON.stringify({feeds})})});
@@ -52,7 +52,7 @@ test('RSS and Atom expose declared language normalized to supported options with
 });
 test('interaction counters are atomic, public-only and sort before pagination with newest ties',async()=>{
  const {onRequestPost:interaction}=await import('../functions/api/limitrss/plaza/[id]/interaction.js');
- const proxy=await getPlatformProxy({configPath:'wrangler.toml',persist:false});
+ const proxy=await getPlatformProxy({configPath:'scripts/fixture.toml',persist:false});
  try {
   const DB=proxy.env.DB,env={DB};
   for(const statement of (SCHEMA_SQL+schema).replace(/--[^\n]*/g,'').split(';').filter(x=>x.trim()))await DB.prepare(statement).run();
@@ -80,7 +80,7 @@ test('versioned app API exposes public metadata, filters, sort and direct D1 int
  const {onRequestGet:versionedDetail}=await import('../functions/api/limitrss/plaza/v1/feeds/[id].js');
  const {onRequestPost:versionedHit}=await import('../functions/api/limitrss/plaza/v1/feeds/[id]/interaction.js');
  assert.equal(typeof versionedDetail,'function');assert.equal(typeof versionedHit,'function');
- const proxy=await getPlatformProxy({configPath:'wrangler.toml',persist:false});
+ const proxy=await getPlatformProxy({configPath:'scripts/fixture.toml',persist:false});
  try {
   const DB=proxy.env.DB,env={DB};for(const statement of (SCHEMA_SQL+schema).replace(/--[^\n]*/g,'').split(';').filter(x=>x.trim()))await DB.prepare(statement).run();
   const id=n=>n.toString(16).padStart(32,'0');
@@ -107,7 +107,7 @@ test('versioned app API exposes public metadata, filters, sort and direct D1 int
 test('RSSHub uploads are public and unknown; checks never fetch; legacy results and filters stay consistent',async()=>{
  const {default:checker}=await import('../workers/plaza-checker/index.js');
  const {publicFeed}=await import('../functions/_lib/plaza.js');
- const proxy=await getPlatformProxy({configPath:'wrangler.toml',persist:false});
+ const proxy=await getPlatformProxy({configPath:'scripts/fixture.toml',persist:false});
  try {
   const DB=proxy.env.DB,env={DB};for(const statement of (SCHEMA_SQL+schema).replace(/--[^\n]*/g,'').split(';').filter(x=>x.trim()))await DB.prepare(statement).run();
   const post=await onRequestPost({env,request:new Request('https://site/api/limitrss/plaza',{method:'POST',body:JSON.stringify({feeds:[{title:'RSSHub route',url:'rsshub://github/trending'}]})})});
@@ -165,7 +165,7 @@ test('publisher identity, route rules, word boundaries, ambiguity and bounded ar
 });
 
 test('manual corrections survive checks and failed checks retain established content classification',async()=>{
- const proxy=await getPlatformProxy({configPath:'wrangler.toml',persist:false});
+ const proxy=await getPlatformProxy({configPath:'scripts/fixture.toml',persist:false});
  try {
   const DB=proxy.env.DB,env={DB};for(const statement of (SCHEMA_SQL+schema).replace(/--[^\n]*/g,'').split(';').filter(x=>x.trim()))await DB.prepare(statement).run();
   const id='f'.repeat(32);
@@ -184,7 +184,7 @@ test('manual corrections survive checks and failed checks retain established con
 test('historical RSSHub categories migrate in bounded batches without health fetches',async()=>{
  const {default:checker}=await import('../workers/plaza-checker/index.js');
  const {execFileSync}=await import('node:child_process');
- const proxy=await getPlatformProxy({configPath:'wrangler.toml',persist:false});
+ const proxy=await getPlatformProxy({configPath:'scripts/fixture.toml',persist:false});
  try {
   const DB=proxy.env.DB,env={DB};for(const statement of (SCHEMA_SQL+schema).replace(/--[^\n]*/g,'').split(';').filter(x=>x.trim()))await DB.prepare(statement).run();
   const id=n=>n.toString(16).padStart(32,'0');

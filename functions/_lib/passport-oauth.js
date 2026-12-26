@@ -24,9 +24,9 @@ export async function startOAuth(env,{provider,clientId,exchangeHash,user,native
  const usePkce=provider==='huawei'&&!nativePlatform;
  const id=crypto.randomUUID(),state=randomSecret(),nonce=usePkce?null:randomSecret(),expiresAt=Date.now()+300000;
  const nonceHash=usePkce?huaweiPkceMarker:await identityHash(nonce);
- await env.DB.prepare(`INSERT INTO passport_oauth_transactions(id,state_hash,exchange_hash,provider,client_id,audience,nonce_hash,user_id,token_version,expires_at) VALUES(?,?,?,?,?,?,?,?,?,?)`)
+ await (env.PASSPORT_DB ?? env.DB).prepare(`INSERT INTO passport_oauth_transactions(id,state_hash,exchange_hash,provider,client_id,audience,nonce_hash,user_id,token_version,expires_at) VALUES(?,?,?,?,?,?,?,?,?,?)`)
  .bind(id,(nativePlatform?'native:':'')+await identityHash(state),exchangeHash,provider,clientId,config.clientId,nonceHash,user?.id??null,user?.token_version??null,expiresAt).run();
- await env.DB.prepare('DELETE FROM passport_oauth_transactions WHERE id IN (SELECT id FROM passport_oauth_transactions WHERE expires_at<? LIMIT 100)').bind(Date.now()).run();
+ await (env.PASSPORT_DB ?? env.DB).prepare('DELETE FROM passport_oauth_transactions WHERE id IN (SELECT id FROM passport_oauth_transactions WHERE expires_at<? LIMIT 100)').bind(Date.now()).run();
  if(nativePlatform)return {transactionId:id,nonce,state,expiresAt};
  const url=new URL(config.authorize);
  url.search=new URLSearchParams({client_id:config.clientId,redirect_uri:config.redirectUri,response_type:'code',scope:'openid',state});
@@ -49,7 +49,7 @@ async function boundedJson(response){
 }
 export async function finishOAuth(env,{state,code,error},{verify=verifyIdentityToken}={}){
  if(typeof state!=='string'||!/^[a-f0-9]{64}$/.test(state))throw new IdentityFailure('identity_challenge_invalid');
- const row=await env.DB.prepare('UPDATE passport_oauth_transactions SET callback_claimed=1 WHERE state_hash=? AND expires_at>? AND callback_claimed=0 RETURNING *').bind(await identityHash(state),Date.now()).first();
+ const row=await (env.PASSPORT_DB ?? env.DB).prepare('UPDATE passport_oauth_transactions SET callback_claimed=1 WHERE state_hash=? AND expires_at>? AND callback_claimed=0 RETURNING *').bind(await identityHash(state),Date.now()).first();
  if(!row)throw new IdentityFailure('identity_challenge_invalid');
  const started=Date.now();
  let stage='callback_parameters',status,providerCode;
@@ -78,13 +78,13 @@ export async function finishOAuth(env,{state,code,error},{verify=verifyIdentityT
   stage='identity_verification';
   const identity=await verify(env,row.provider,data.id_token,row.nonce_hash,{expectedAudience:row.audience,requireNonce:!usePkce});
   stage='save_identity';
-  await env.DB.prepare('UPDATE passport_oauth_transactions SET identity_json=? WHERE id=?').bind(JSON.stringify(identity),row.id).run();
+  await (env.PASSPORT_DB ?? env.DB).prepare('UPDATE passport_oauth_transactions SET identity_json=? WHERE id=?').bind(JSON.stringify(identity),row.id).run();
   console.log(JSON.stringify({module:'account',event:'passport_oauth_callback_verified',provider:row.provider,durationMs:Date.now()-started}));
   return true;
  }catch(e){
   const failure=e instanceof IdentityFailure?e.code:'identity_provider_unavailable';
   const reason=e instanceof IdentityFailure?e.reason:undefined;
-  await env.DB.prepare('UPDATE passport_oauth_transactions SET error_code=? WHERE id=?').bind(failure,row.id).run();
+  await (env.PASSPORT_DB ?? env.DB).prepare('UPDATE passport_oauth_transactions SET error_code=? WHERE id=?').bind(failure,row.id).run();
   console.log(JSON.stringify({module:'account',event:'passport_oauth_callback_failure',provider:row.provider,stage,status,
    code:failure,reason,providerCode,durationMs:Date.now()-started}));
   throw new IdentityFailure(failure);
@@ -117,14 +117,14 @@ export function nativeConfig(env,provider,platform){
 }
 export async function finishNativeOAuth(env,row,idToken){
  if(!row.state_hash.startsWith('native:'))throw new IdentityFailure('identity_challenge_invalid');
- const claimed=await env.DB.prepare('UPDATE passport_oauth_transactions SET callback_claimed=1 WHERE id=? AND callback_claimed=0 AND expires_at>? RETURNING id').bind(row.id,Date.now()).first();
+ const claimed=await (env.PASSPORT_DB ?? env.DB).prepare('UPDATE passport_oauth_transactions SET callback_claimed=1 WHERE id=? AND callback_claimed=0 AND expires_at>? RETURNING id').bind(row.id,Date.now()).first();
  if(!claimed)throw new IdentityFailure('identity_challenge_invalid');
  try{
   const identity=await verifyIdentityToken(env,row.provider,idToken,row.nonce_hash,{expectedAudience:row.audience});
-  await env.DB.prepare('UPDATE passport_oauth_transactions SET identity_json=? WHERE id=?').bind(JSON.stringify(identity),row.id).run();
+  await (env.PASSPORT_DB ?? env.DB).prepare('UPDATE passport_oauth_transactions SET identity_json=? WHERE id=?').bind(JSON.stringify(identity),row.id).run();
  }catch(e){
   const code=e instanceof IdentityFailure?e.code:'identity_provider_unavailable';
-  await env.DB.prepare('UPDATE passport_oauth_transactions SET error_code=? WHERE id=?').bind(code,row.id).run();
+  await (env.PASSPORT_DB ?? env.DB).prepare('UPDATE passport_oauth_transactions SET error_code=? WHERE id=?').bind(code,row.id).run();
   throw new IdentityFailure(code);
  }
 }

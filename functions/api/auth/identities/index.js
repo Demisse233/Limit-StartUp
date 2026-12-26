@@ -18,7 +18,7 @@ function failure(request,env,code,status){return err(code,(copy[code]||copy.iden
 function providerStatus(env,provider){try{identityConfig(env,provider);return {provider,configured:true};}catch{return {provider,configured:false};}}
 export const onRequestGet=accountOperation('passport_identities_list',async({request,env})=>{
  const user=await getAuthUser(request,env,'limitrss');if(!user)return failure(request,env,'unauthorized',401);
- const rows=await env.DB.prepare('SELECT provider,created_at FROM passport_identities WHERE user_id=? ORDER BY created_at').bind(user.id).all();
+ const rows=await (env.PASSPORT_DB ?? env.DB).prepare('SELECT provider,created_at FROM passport_identities WHERE user_id=? ORDER BY created_at').bind(user.id).all();
  return json({ok:true,identities:rows.results,providers:['apple','huawei'].map(p=>providerStatus(env,p))},200,env);
 });
 export const onRequestPost=accountOperation('passport_identity_bind',async({request,env})=>{
@@ -33,21 +33,21 @@ export const onRequestPost=accountOperation('passport_identity_bind',async({requ
   if(body?.action==='begin'){
    identityConfig(env,body.provider);
    if(typeof body.password!=='string'||!body.password||body.password.length>128)return failure(request,env,'invalid_credentials',401);
-   const row=await env.DB.prepare('SELECT password_salt,password_hash FROM users WHERE id=?').bind(user.id).first();
+   const row=await (env.PASSPORT_DB ?? env.DB).prepare('SELECT password_salt,password_hash FROM users WHERE id=?').bind(user.id).first();
    if(!row||!await verifyPassword(body.password,row.password_salt,row.password_hash))return failure(request,env,'invalid_credentials',401);
    const nonce=Array.from(crypto.getRandomValues(new Uint8Array(32)),v=>v.toString(16).padStart(2,'0')).join('');
    const id=crypto.randomUUID(),expiresAt=Date.now()+300000;
-   await env.DB.batch([
-    env.DB.prepare('DELETE FROM passport_identity_challenges WHERE expires_at<=? OR user_id=?').bind(Date.now(),user.id),
-    env.DB.prepare('INSERT INTO passport_identity_challenges(id,user_id,provider,nonce_hash,expires_at) VALUES(?,?,?,?,?)').bind(id,user.id,body.provider,await identityHash(nonce),expiresAt)
+   await (env.PASSPORT_DB ?? env.DB).batch([
+    (env.PASSPORT_DB ?? env.DB).prepare('DELETE FROM passport_identity_challenges WHERE expires_at<=? OR user_id=?').bind(Date.now(),user.id),
+    (env.PASSPORT_DB ?? env.DB).prepare('INSERT INTO passport_identity_challenges(id,user_id,provider,nonce_hash,expires_at) VALUES(?,?,?,?,?)').bind(id,user.id,body.provider,await identityHash(nonce),expiresAt)
    ]);
    return json({ok:true,challengeId:id,nonce,expiresAt},200,env);
   }
   if(body?.action!=='complete'||typeof body.challengeId!=='string'||body.challengeId.length>64)return failure(request,env,'invalid_body',400);
-  const challenge=await env.DB.prepare('SELECT * FROM passport_identity_challenges WHERE id=? AND user_id=? AND expires_at>?').bind(body.challengeId,user.id,Date.now()).first();
+  const challenge=await (env.PASSPORT_DB ?? env.DB).prepare('SELECT * FROM passport_identity_challenges WHERE id=? AND user_id=? AND expires_at>?').bind(body.challengeId,user.id,Date.now()).first();
   if(!challenge)throw new IdentityFailure('identity_challenge_invalid');
   const identity=await verifyIdentityToken(env,challenge.provider,body.idToken,challenge.nonce_hash);
-  const claimed=await env.DB.prepare('DELETE FROM passport_identity_challenges WHERE id=? AND user_id=? AND expires_at>? RETURNING id').bind(challenge.id,user.id,Date.now()).first();
+  const claimed=await (env.PASSPORT_DB ?? env.DB).prepare('DELETE FROM passport_identity_challenges WHERE id=? AND user_id=? AND expires_at>? RETURNING id').bind(challenge.id,user.id,Date.now()).first();
   if(!claimed)throw new IdentityFailure('identity_challenge_invalid');
   await bindIdentity(env,user.id,identity);
   return json({ok:true,provider:identity.provider},200,env);

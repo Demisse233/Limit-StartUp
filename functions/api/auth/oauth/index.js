@@ -31,15 +31,15 @@ export const onRequestPost=accountOperation('passport_oauth_operation',async({re
    let user;
    if(body.action==='begin-link'){
     const session=await getAuthUser(request,env,'limitrss');if(!session)throw new IdentityFailure('unauthorized');
-    user=await env.DB.prepare('SELECT id,token_version FROM users WHERE id=?').bind(session.id).first();
+    user=await (env.PASSPORT_DB ?? env.DB).prepare('SELECT id,token_version FROM users WHERE id=?').bind(session.id).first();
     if(!user)throw new IdentityFailure('unauthorized');
    }
    return json({ok:true,...await startOAuth(env,{provider:body.provider,clientId:body.clientId,exchangeHash:body.exchangeHash,user,nativePlatform:body.nativePlatform})},200,env);
   }
   if(!['native-authorize','poll','cancel','create','link-existing'].includes(body.action)||typeof body.transactionId!=='string'||body.transactionId.length>64||typeof body.verifier!=='string'||!/^[a-f0-9]{64}$/.test(body.verifier))throw new IdentityFailure('invalid_body');
-  const row=await env.DB.prepare('SELECT * FROM passport_oauth_transactions WHERE id=? AND exchange_hash=? AND expires_at>?').bind(body.transactionId,await identityHash(body.verifier),Date.now()).first();
+  const row=await (env.PASSPORT_DB ?? env.DB).prepare('SELECT * FROM passport_oauth_transactions WHERE id=? AND exchange_hash=? AND expires_at>?').bind(body.transactionId,await identityHash(body.verifier),Date.now()).first();
   if(!row)throw new IdentityFailure('identity_challenge_invalid');
-  if(body.action==='cancel'){await env.DB.prepare('DELETE FROM passport_oauth_transactions WHERE id=?').bind(row.id).run();return json({ok:true,cancelled:true},200,env);}
+  if(body.action==='cancel'){await (env.PASSPORT_DB ?? env.DB).prepare('DELETE FROM passport_oauth_transactions WHERE id=?').bind(row.id).run();return json({ok:true,cancelled:true},200,env);}
   if(body.action==='native-authorize'){await finishNativeOAuth(env,row,body.idToken);return json({ok:true},200,env);}
   if(row.error_code)throw new IdentityFailure(row.error_code.split(':',1)[0]); // Accept failures from in-flight diagnostic transactions.
   if(!row.identity_json)return json({ok:true,pending:true},200,env);
@@ -47,12 +47,12 @@ export const onRequestPost=accountOperation('passport_oauth_operation',async({re
   let user;
   if(row.user_id){
    const session=await getAuthUser(request,env,'limitrss');
-   user=await env.DB.prepare('SELECT * FROM users WHERE id=? AND token_version=?').bind(row.user_id,row.token_version).first();
+   user=await (env.PASSPORT_DB ?? env.DB).prepare('SELECT * FROM users WHERE id=? AND token_version=?').bind(row.user_id,row.token_version).first();
    if(!session||session.id!==row.user_id||!user)throw new IdentityFailure('unauthorized');
   }else if(body.action==='link-existing'){
    if(!(await rateLimit(env,'oauth-link:'+getClientIp(request),10,900)).ok)throw new IdentityFailure('rate_limited');
    if(typeof body.email!=='string'||body.email.length>254||typeof body.password!=='string'||!body.password||body.password.length>128)throw new IdentityFailure('invalid_credentials');
-   user=await env.DB.prepare('SELECT * FROM users WHERE email=?').bind(normalizeEmail(body.email)).first();
+   user=await (env.PASSPORT_DB ?? env.DB).prepare('SELECT * FROM users WHERE email=?').bind(normalizeEmail(body.email)).first();
    const valid=await verifyPassword(body.password,user?.password_salt,user?.password_hash);
    if(!user||!valid)throw new IdentityFailure('invalid_credentials');
   }else{
@@ -60,15 +60,15 @@ export const onRequestPost=accountOperation('passport_oauth_operation',async({re
   }
   if(!user&&body.action==='create'&&!isValidNickname(body.nickname))throw new IdentityFailure('invalid_nickname');
   if(row.user_id||body.action==='link-existing'){
-   const owner=await env.DB.prepare('SELECT user_id FROM passport_identities WHERE provider=? AND namespace=? AND subject=?').bind(identity.provider,identity.namespace,identity.subject).first();
+   const owner=await (env.PASSPORT_DB ?? env.DB).prepare('SELECT user_id FROM passport_identities WHERE provider=? AND namespace=? AND subject=?').bind(identity.provider,identity.namespace,identity.subject).first();
    if(owner&&owner.user_id!==user.id)throw new IdentityFailure('identity_already_linked');
   }
-  const claimed=await env.DB.prepare('DELETE FROM passport_oauth_transactions WHERE id=? AND exchange_hash=? AND expires_at>? RETURNING id').bind(row.id,await identityHash(body.verifier),Date.now()).first();
+  const claimed=await (env.PASSPORT_DB ?? env.DB).prepare('DELETE FROM passport_oauth_transactions WHERE id=? AND exchange_hash=? AND expires_at>? RETURNING id').bind(row.id,await identityHash(body.verifier),Date.now()).first();
   if(!claimed)throw new IdentityFailure('identity_challenge_invalid');
   if(row.user_id||body.action==='link-existing')await bindIdentity(env,user.id,identity);
   else if(!user)user=await resolvePassport(env,identity,{createAccount:true,nickname:body.nickname});
   if(row.user_id)return json({ok:true,linked:true,provider:identity.provider},200,env);
-  await env.DB.prepare('UPDATE users SET last_login_at=? WHERE id=?').bind(Date.now(),user.id).run();
+  await (env.PASSPORT_DB ?? env.DB).prepare('UPDATE users SET last_login_at=? WHERE id=?').bind(Date.now(),user.id).run();
   const token=row.client_id==='limitrss'?await issueAppSession(user,env):await signJwt({sub:user.id,email:user.email,tv:user.token_version},env.JWT_SECRET);
   return json({ok:true,token,user:{id:user.id,uid:String(user.id),email:user.email,nickname:user.nickname,hasPassword:!!user.password_hash,avatarUrl:user.avatar_b64?'/api/avatar':null}},200,env);
  }catch(e){if(e instanceof IdentityFailure)return failure(request,env,e.code,e.code==='account_registration_required'||e.code==='identity_already_linked'||e.code.startsWith('account_merge_')?409:e.code==='unauthorized'||e.code==='invalid_credentials'||e.code==='reauthentication_required'?401:e.code==='identity_not_configured'||e.code==='identity_schema_not_ready'?503:400);throw e;}

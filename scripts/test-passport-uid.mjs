@@ -14,7 +14,7 @@ const split=s=>s.replace(/--[^\n]*/g,'').split(/;(?=\s*(?:CREATE\b|PRAGMA\b|INSE
 const prepare=await readFile('migrations/20261029-passport-id-preparation.sql','utf8');
 const migration=await readFile('migrations/20261029-passport-numeric-ids.sql','utf8');
 const schema=split(await readFile('scripts/fixtures/passport-legacy-schema.sql','utf8'));
-async function fixture(fn){const proxy=await getPlatformProxy({configPath:'wrangler.toml',persist:false});try{const DB=proxy.env.DB;for(const sql of schema)await DB.prepare(sql).run();await DB.prepare("INSERT INTO account_applications(id,name) VALUES('limitrss','LimitRSS')").run();await fn(DB);}finally{await proxy.dispose();}}
+async function fixture(fn){const proxy=await getPlatformProxy({configPath:'scripts/fixture.toml',persist:false});try{const DB=proxy.env.DB;for(const sql of schema)await DB.prepare(sql).run();await DB.prepare("INSERT INTO account_applications(id,name) VALUES('limitrss','LimitRSS')").run();await fn(DB);}finally{await proxy.dispose();}}
 async function user(DB,id,email){const salt=genSalt();await DB.prepare('INSERT INTO users(id,email,password_salt,password_hash,nickname,created_at,updated_at) VALUES(?,?,?,?,?,0,0)').bind(id,email,salt,await hashPassword('TestPassword123',salt),'Reader').run();}
 test('UID equals the canonical ID; owner is 10001; references and old sessions survive atomic rekey',()=>fixture(async DB=>{
  await user(DB,'owner-uuid','eric_demisse@163.com');await user(DB,'other-uuid','reader@example.com');
@@ -56,7 +56,7 @@ test('missing owner aborts and rolls back the rekey',()=>fixture(async DB=>{
  assert.equal((await DB.prepare('SELECT id FROM users').first()).id,'other-uuid');
 }));
 test('registration allocates the ID and exposes exactly the same UID',async t=>{
- const proxy=await getPlatformProxy({configPath:'wrangler.toml',persist:false});try{
+ const proxy=await getPlatformProxy({configPath:'scripts/fixture.toml',persist:false});try{
  const DB=proxy.env.DB;for(const sql of SCHEMA_SQL.replace(/--[^\n]*/g,'').split(';').filter(s=>s.trim()))await DB.prepare(sql).run();
  t.mock.method(globalThis,'fetch',async url=>String(url).includes('siteverify')?Response.json({success:true}):Response.json({Status:0,Answer:[{type:15,data:'10 mx.registration.test.'}]}));
  const registerEnv={DB,JWT_SECRET:'uid-register-test'};await attachAuthGuard(registerEnv);

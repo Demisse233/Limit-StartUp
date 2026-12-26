@@ -71,10 +71,10 @@ export async function verifyIdentityToken(env,provider,token,nonceHash,{keys=pub
  return {provider,namespace:config.clients[claims.aud],subject:claims.sub,issuer:config.issuer};
 }
 export async function bindIdentity(env,userId,identity){
- await env.DB.prepare(`INSERT INTO passport_identities(provider,namespace,subject,user_id,created_at)
+ await (env.PASSPORT_DB ?? env.DB).prepare(`INSERT INTO passport_identities(provider,namespace,subject,user_id,created_at)
  VALUES(?,?,?,?,?) ON CONFLICT(provider,namespace,subject) DO NOTHING`)
  .bind(identity.provider,identity.namespace,identity.subject,userId,Date.now()).run();
- const owner=await env.DB.prepare('SELECT user_id FROM passport_identities WHERE provider=? AND namespace=? AND subject=?')
+ const owner=await (env.PASSPORT_DB ?? env.DB).prepare('SELECT user_id FROM passport_identities WHERE provider=? AND namespace=? AND subject=?')
  .bind(identity.provider,identity.namespace,identity.subject).first();
  if(owner?.user_id!==userId)throw new IdentityFailure('identity_already_linked');
 }

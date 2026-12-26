@@ -4,17 +4,6 @@ const MAX_BOOKMARKS_JSON = 512 * 1024;
 const MAX_BOOKMARKS = 500;
 const MAX_CATEGORIES = 50;
 
-async function ensureTable(env) {
-  await env.DB.prepare(`
-    CREATE TABLE IF NOT EXISTS user_bookmarks (
-      user_id TEXT PRIMARY KEY,
-      data_json TEXT NOT NULL DEFAULT '{}',
-      updated_at INTEGER NOT NULL,
-      FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
-    )
-  `).run();
-}
-
 function cleanText(value, maxLength) {
   return typeof value === 'string' ? value.trim().slice(0, maxLength) : '';
 }
@@ -79,8 +68,8 @@ export async function onRequestGet(context) {
   if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: corsHeaders(env) });
   const user = await getAuthUser(request, env);
   if (!user) return err('unauthorized', '未登录', 401, env);
-  await ensureTable(env);
-  const row = await env.DB.prepare('SELECT data_json, updated_at FROM user_bookmarks WHERE user_id = ?').bind(user.id).first();
+
+  const row = await (env.STARTUP_DB ?? env.DB).prepare('SELECT data_json, updated_at FROM user_bookmarks WHERE user_id = ?').bind(user.id).first();
   if (!row) return json({ data: sanitizeData(null), updatedAt: 0 }, 200, env);
   let data = null;
   try { data = JSON.parse(row.data_json); } catch (e) {}
@@ -97,9 +86,9 @@ export async function onRequestPut(context) {
   const data = sanitizeData(body.data);
   const serialized = JSON.stringify(data);
   if (serialized.length > MAX_BOOKMARKS_JSON) return err('bookmarks_too_large', '书签数据过大', 413, env);
-  await ensureTable(env);
+
   const now = Date.now();
-  await env.DB.prepare(`
+  await (env.STARTUP_DB ?? env.DB).prepare(`
     INSERT INTO user_bookmarks (user_id, data_json, updated_at)
     VALUES (?, ?, ?)
     ON CONFLICT(user_id) DO UPDATE SET data_json = excluded.data_json, updated_at = excluded.updated_at

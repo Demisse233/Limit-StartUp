@@ -12,7 +12,7 @@ import {emailKey,validateRegistrationCode,reserveEmailBudget,claimChallenge,roll
 import {issueCode} from './fixtures/registration-code.mjs';
 
 async function fixture(t,fn){
- const proxy=await getPlatformProxy({configPath:'wrangler.toml',persist:false});
+ const proxy=await getPlatformProxy({configPath:'scripts/fixture.toml',persist:false});
  try{
   const DB=proxy.env.DB;
   for(const sql of SCHEMA_SQL.replace(/--[^\n]*/g,'').split(';').filter(s=>s.trim()))await DB.prepare(sql).run();

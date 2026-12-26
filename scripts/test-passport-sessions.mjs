@@ -9,7 +9,7 @@ import { onRequestDelete as appLogout } from '../functions/api/auth/app-session.
 import { onRequestPost as webLogout } from '../functions/api/auth/logout.js';
 
 test('browser and native sign-outs revoke only their own session', async () => {
-  const proxy = await getPlatformProxy({ configPath: 'wrangler.toml', persist: false });
+  const proxy = await getPlatformProxy({ configPath: 'scripts/fixture.toml', persist: false });
   const env = { DB: proxy.env.DB, JWT_SECRET: 'local-test-session-secret' };
   try {
     for (const schema of ['schema.sql', 'migrations/20261029-app-sessions.sql']) {

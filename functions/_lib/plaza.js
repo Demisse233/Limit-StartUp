@@ -131,7 +131,7 @@ export function parseFeed(xml, url = '') {
 }
 // A checker result may only write back to the same address and manager revision.
 export async function checkFeed(row, env, transport=fetch, {allowHidden=false}={}) {
- const initial=await env.DB.prepare(`SELECT f.*,COALESCE(c.revision,0) AS revision FROM plaza_feeds f LEFT JOIN plaza_feed_controls c ON c.feed_id=f.id WHERE f.id=? AND NOT EXISTS (SELECT 1 FROM plaza_feed_controls x WHERE x.feed_id=f.id AND (${allowHidden?'0':'x.hidden=1'} OR x.deleted_at IS NOT NULL))`).bind(row.id).first();
+ const initial=await (env.LIMITRSS_DB ?? env.DB).prepare(`SELECT f.*,COALESCE(c.revision,0) AS revision FROM plaza_feeds f LEFT JOIN plaza_feed_controls c ON c.feed_id=f.id WHERE f.id=? AND NOT EXISTS (SELECT 1 FROM plaza_feed_controls x WHERE x.feed_id=f.id AND (${allowHidden?'0':'x.hidden=1'} OR x.deleted_at IS NOT NULL))`).bind(row.id).first();
  if(!initial || initial.url!==row.url || (row.revision!==undefined && initial.revision!==row.revision))return false;
  row=initial;
  const start=Date.now(),rsshub=isRssHubFeed(row.url);
@@ -140,20 +140,20 @@ export async function checkFeed(row, env, transport=fetch, {allowHidden=false}={
  if(!rsshub) {
   try {const parsed=parseFeed(await safeFetch(row.url,transport),row.url);evidence=parsed.classification;language=parsed.language;}
   catch(error) {failures=row.failures+1;status=failures>=3?'failed':'degraded';reason=/^(http_\d{3}|[a-z_]+)$/.test(error.message)?error.message:'network_error';}
-  const previous=await env.DB.prepare('SELECT version FROM plaza_classification WHERE feed_id=?').bind(row.id).first();
+  const previous=await (env.LIMITRSS_DB ?? env.DB).prepare('SELECT version FROM plaza_classification WHERE feed_id=?').bind(row.id).first();
   if(status!=='healthy' && previous?.version===classificationVersion && evidence.source==='uncertain')evidence={category:row.category,source:'retained_after_failure'};
  }
  const now=Date.now();
  const guard=`id=? AND url=? AND COALESCE((SELECT revision FROM plaza_feed_controls WHERE feed_id=plaza_feeds.id),0)=? AND NOT EXISTS (SELECT 1 FROM plaza_feed_controls WHERE feed_id=plaza_feeds.id AND (${allowHidden?'0':'hidden=1'} OR deleted_at IS NOT NULL))`;
  const args=[row.id,row.url,row.revision];
  const writes=[
-  env.DB.prepare(`INSERT INTO plaza_classification (feed_id,version,source,updated_at) SELECT id,?,?,? FROM plaza_feeds WHERE ${guard} ON CONFLICT(feed_id) DO UPDATE SET version=excluded.version,source=excluded.source,updated_at=excluded.updated_at`).bind(classificationVersion,evidence.source,now,...args),
-  env.DB.prepare(`UPDATE plaza_feeds SET category=COALESCE((SELECT override_category FROM plaza_classification WHERE feed_id=?),?),status=?,reason=?,failures=?,published=MAX(published,?),checked_at=?,next_check=?,latency=? WHERE ${guard}`).bind(row.id,evidence.category,status,reason,failures,Number(failures===0),rsshub?null:now,rsshub?0:now+(status==='healthy'?12*3600000:Math.min(12,failures)*3600000),rsshub?null:now-start,...args),
+  (env.LIMITRSS_DB ?? env.DB).prepare(`INSERT INTO plaza_classification (feed_id,version,source,updated_at) SELECT id,?,?,? FROM plaza_feeds WHERE ${guard} ON CONFLICT(feed_id) DO UPDATE SET version=excluded.version,source=excluded.source,updated_at=excluded.updated_at`).bind(classificationVersion,evidence.source,now,...args),
+  (env.LIMITRSS_DB ?? env.DB).prepare(`UPDATE plaza_feeds SET category=COALESCE((SELECT override_category FROM plaza_classification WHERE feed_id=?),?),status=?,reason=?,failures=?,published=MAX(published,?),checked_at=?,next_check=?,latency=? WHERE ${guard}`).bind(row.id,evidence.category,status,reason,failures,Number(failures===0),rsshub?null:now,rsshub?0:now+(status==='healthy'?12*3600000:Math.min(12,failures)*3600000),rsshub?null:now-start,...args),
  ];
- if(!rsshub && status==='healthy')writes.push(env.DB.prepare(`INSERT INTO plaza_feed_stats (feed_id,language) SELECT id,? FROM plaza_feeds WHERE ${guard} AND NOT EXISTS (SELECT 1 FROM plaza_feed_controls WHERE feed_id=plaza_feeds.id AND language_locked=1) ON CONFLICT(feed_id) DO UPDATE SET language=excluded.language`).bind(language,...args));
- const results=await env.DB.batch(writes);
+ if(!rsshub && status==='healthy')writes.push((env.LIMITRSS_DB ?? env.DB).prepare(`INSERT INTO plaza_feed_stats (feed_id,language) SELECT id,? FROM plaza_feeds WHERE ${guard} AND NOT EXISTS (SELECT 1 FROM plaza_feed_controls WHERE feed_id=plaza_feeds.id AND language_locked=1) ON CONFLICT(feed_id) DO UPDATE SET language=excluded.language`).bind(language,...args));
+ const results=await (env.LIMITRSS_DB ?? env.DB).batch(writes);
  if(!results[1].meta.changes){console.log(JSON.stringify({module:'plaza',event:'feed_check_discarded',id:row.id,durationMs:now-start}));return false;}
- const actual=await env.DB.prepare('SELECT f.category,c.override_category FROM plaza_feeds f JOIN plaza_classification c ON c.feed_id=f.id WHERE f.id=?').bind(row.id).first();
+ const actual=await (env.LIMITRSS_DB ?? env.DB).prepare('SELECT f.category,c.override_category FROM plaza_feeds f JOIN plaza_classification c ON c.feed_id=f.id WHERE f.id=?').bind(row.id).first();
  console.log(JSON.stringify({module:'plaza',event:'feed_classified',id:row.id,category:actual.category,source:actual.override_category?'manual':evidence.source,version:classificationVersion}));
  console.log(JSON.stringify({module:'plaza',event:rsshub?'feed_check_skipped':'feed_checked',id:row.id,status,reason,durationMs:now-start}));
  return true;
@@ -172,7 +172,7 @@ export async function quota(request,env,kind,maxMinute,maxDay) {
  const now=Date.now();
  for(const [span,max] of [[60000,maxMinute],[86400000,maxDay]]) {
   const window=Math.floor(now/span);
-  const row=await env.DB.prepare('INSERT INTO plaza_limits (key,count,expires) VALUES (?,1,?) ON CONFLICT(key) DO UPDATE SET count=count+1 RETURNING count').bind(`${kind}:${key}:${span}:${window}`,(window+1)*span).first();
+  const row=await (env.LIMITRSS_DB ?? env.DB).prepare('INSERT INTO plaza_limits (key,count,expires) VALUES (?,1,?) ON CONFLICT(key) DO UPDATE SET count=count+1 RETURNING count').bind(`${kind}:${key}:${span}:${window}`,(window+1)*span).first();
   if(row.count>max) return false;
  }
  return true;

@@ -28,7 +28,7 @@ async function onRequestPostImpl(context) {
     return err('captcha_required', '人机验证失败, 请刷新页面重试', 403, env);
   }
 
-  const row = await env.DB.prepare('SELECT password_salt, password_hash FROM users WHERE id = ?').bind(user.id).first();
+  const row = await (env.PASSPORT_DB ?? env.DB).prepare('SELECT password_salt, password_hash FROM users WHERE id = ?').bind(user.id).first();
   if (!row) return err('user_not_found', '用户不存在', 404, env);
 
   const ok = await verifyPassword(oldPassword, row.password_salt, row.password_hash);
@@ -41,7 +41,7 @@ async function onRequestPostImpl(context) {
   const newHash = await hashPassword(newPassword, newSalt);
   const now = Date.now();
   // 改密后让旧 token 全部失效 (token_version += 1)
-  await env.DB.prepare('UPDATE users SET password_salt = ?, password_hash = ?, token_version = token_version + 1, updated_at = ? WHERE id = ?').bind(newSalt, newHash, now, user.id).run();
+  await (env.PASSPORT_DB ?? env.DB).prepare('UPDATE users SET password_salt = ?, password_hash = ?, token_version = token_version + 1, updated_at = ? WHERE id = ?').bind(newSalt, newHash, now, user.id).run();
 
   return json({ ok: true }, 200, env);
 }

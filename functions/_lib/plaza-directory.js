@@ -1,3 +1,4 @@
+import {accountProfiles} from './public-profiles.js';
 import {publicPremiumUsers} from './limitrss-membership.js';
 import {respond,publicFeed,categories} from './plaza.js';
 import {normalizeFeedLanguage,feedLanguageCodes} from '../../limitrss/plaza/feed-languages.js';
@@ -39,24 +40,32 @@ export async function listPlazaFeeds({request,env}) {
   else if(language && /^[a-z]{2,3}(?:[-_][a-z0-9]{2,8})*$/i.test(language)){
    where.push(`(${canonicalLanguage})=?`);args.push(normalizeFeedLanguage(language));
   }
-  const source=`(SELECT f.*,CASE WHEN p.user_id='' THEN 'deleted' ELSE u.id END AS sharer_id,CASE WHEN p.user_id='' THEN '用户已注销' ELSE u.nickname END AS sharer_nickname,(u.avatar_b64 IS NOT NULL) AS sharer_avatar,s.language,COALESCE(s.copy_count,0) AS copy_count,COALESCE(s.import_count,0) AS import_count FROM plaza_feeds f LEFT JOIN plaza_feed_stats s ON s.feed_id=f.id LEFT JOIN plaza_contributions p ON p.feed_id=f.id LEFT JOIN users u ON u.id=p.user_id)`;
+  const source=`(SELECT f.*,CASE WHEN p.user_id='' THEN 'deleted' ELSE p.user_id END AS sharer_id,s.language,COALESCE(s.copy_count,0) AS copy_count,COALESCE(s.import_count,0) AS import_count FROM plaza_feeds f LEFT JOIN plaza_feed_stats s ON s.feed_id=f.id LEFT JOIN plaza_contributions p ON p.feed_id=f.id)`;
   const clause=where.join(' AND ');
   const prefix=sharer && !['anonymous','deleted'].includes(sharer) ? `WITH directory AS ${source} ` : '';
   const sorts={popularity:'(copy_count+import_count) DESC,created_at DESC,id ASC',newest:'created_at DESC,id ASC',name:'title COLLATE NOCASE ASC,created_at DESC,id ASC'};
   const sort=Object.hasOwn(sorts,query.get('sort'))?query.get('sort'):'popularity';
-  const total=await env.DB.prepare(`${prefix}SELECT COUNT(*) AS total FROM ${source} WHERE ${clause}`).bind(...args).first();
+  const total=await (env.LIMITRSS_DB ?? env.DB).prepare(`${prefix}SELECT COUNT(*) AS total FROM ${source} WHERE ${clause}`).bind(...args).first();
   page=Math.min(page,Math.max(1,Math.ceil(total.total/pageSize)));
-  const rows=await env.DB.prepare(`${prefix}SELECT * FROM ${source} WHERE ${clause} ORDER BY ${sorts[sort]} LIMIT ? OFFSET ?`).bind(...args,pageSize,(page-1)*pageSize).all();
+  const rows=await (env.LIMITRSS_DB ?? env.DB).prepare(`${prefix}SELECT * FROM ${source} WHERE ${clause} ORDER BY ${sorts[sort]} LIMIT ? OFFSET ?`).bind(...args,pageSize,(page-1)*pageSize).all();
   const [sharers, premiumUsers, languages] = await Promise.all([
-    query.get('includeSharers')==='1' ? env.DB.prepare(`
+    query.get('includeSharers')==='1' ? (env.LIMITRSS_DB ?? env.DB).prepare(`
      SELECT CASE WHEN sharer_id IS NULL THEN 'anonymous' WHEN sharer_id='deleted' THEN 'deleted' ELSE MIN(id) END AS value,
-            sharer_nickname AS nickname
-     FROM ${source} WHERE ${visibility} GROUP BY sharer_id ORDER BY nickname COLLATE NOCASE,value`).all() : null,
+            sharer_id
+     FROM ${source} WHERE ${visibility} GROUP BY sharer_id ORDER BY value LIMIT 500`).all() : null,
     publicPremiumUsers(env, rows.results.map(row => row.sharer_id)),
-    env.DB.prepare('SELECT DISTINCT lower(s.language) AS language FROM plaza_feeds f JOIN plaza_feed_stats s ON s.feed_id=f.id WHERE f.published=1 AND NOT EXISTS (SELECT 1 FROM plaza_feed_controls c WHERE c.feed_id=f.id AND (c.hidden=1 OR c.deleted_at IS NOT NULL)) AND s.language IS NOT NULL ORDER BY language').all(),
+    (env.LIMITRSS_DB ?? env.DB).prepare('SELECT DISTINCT lower(s.language) AS language FROM plaza_feeds f JOIN plaza_feed_stats s ON s.feed_id=f.id WHERE f.published=1 AND NOT EXISTS (SELECT 1 FROM plaza_feed_controls c WHERE c.feed_id=f.id AND (c.hidden=1 OR c.deleted_at IS NOT NULL)) AND s.language IS NOT NULL ORDER BY language').all(),
   ]);
+  const profiles=await accountProfiles(env,[...rows.results,...(sharers?.results??[])].map(r=>r.sharer_id));
+  for(const row of rows.results){
+   const profile=profiles.get(row.sharer_id);
+   row.sharer_nickname=profile?.nickname;
+   row.sharer_avatar=profile?.has_avatar;
+  }
+  const filters=sharers?.results.map(({value,sharer_id})=>({value,nickname:profiles.get(sharer_id)?.nickname??null}))
+   .sort((a,b)=>(a.nickname??'').localeCompare(b.nickname??''));
   console.log(JSON.stringify({module:'plaza',event:'directory_loaded',page,count:rows.results.length,durationMs:Date.now()-started}));
-  return respond({schemaVersion:1,total:total.total,page,pageSize,sort,filters:{categories,statuses,sharers:sharers?.results,languages:[...new Set(languages.results.map(row=>normalizeFeedLanguage(row.language)).filter(Boolean))]},feeds:rows.results.map(row => publicFeed({...row, sharer_premium: premiumUsers.has(String(row.sharer_id))}))});
+  return respond({schemaVersion:1,total:total.total,page,pageSize,sort,filters:{categories,statuses,sharers:filters,languages:[...new Set(languages.results.map(row=>normalizeFeedLanguage(row.language)).filter(Boolean))]},feeds:rows.results.map(row => publicFeed({...row, sharer_premium: premiumUsers.has(String(row.sharer_id))}))});
  }catch(error){
   console.log(JSON.stringify({module:'plaza',event:'directory_failed',errorType:error?.name,durationMs:Date.now()-started}));
   return respond({error:'unavailable'},503);

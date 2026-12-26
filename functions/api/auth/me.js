@@ -9,15 +9,16 @@ export async function onRequestGet(context) {
   const user = await getAuthUser(request, env, 'limitrss');
   if (!user) return err('unauthorized', '未登录', 401, env);
 
-  const row = await env.DB.prepare('SELECT id, email, nickname, (password_hash IS NOT NULL) AS has_password, prefs_json, (avatar_b64 IS NOT NULL) AS has_avatar, created_at, last_login_at, id AS uid FROM users WHERE id = ?').bind(user.id).first();
+  const row = await (env.PASSPORT_DB ?? env.DB).prepare('SELECT id, email, nickname, (password_hash IS NOT NULL) AS has_password, (avatar_b64 IS NOT NULL) AS has_avatar, created_at, last_login_at, id AS uid FROM users WHERE id = ?').bind(user.id).first();
   if (!row) return err('user_not_found', '用户不存在', 404, env);
 
-  const [contribution, premiumUsers] = await Promise.all([
-    env.DB.prepare('SELECT 1 AS found FROM plaza_contributions WHERE user_id=? UNION ALL SELECT 1 AS found FROM plaza_usage_archive WHERE user_id=? LIMIT 1').bind(user.id,user.id).first(),
+  const [contribution, premiumUsers, preferences] = await Promise.all([
+    (env.LIMITRSS_DB ?? env.DB).prepare('SELECT 1 AS found FROM plaza_contributions WHERE user_id=? UNION ALL SELECT 1 AS found FROM plaza_usage_archive WHERE user_id=? LIMIT 1').bind(user.id,user.id).first(),
     publicPremiumUsers(env, [user.id]),
+    !user.appSession && env.STARTUP_DB ? env.STARTUP_DB.prepare('SELECT prefs_json FROM user_preferences WHERE user_id=?').bind(user.id).first() : null,
   ]);
   let prefs = {};
-  try { prefs = JSON.parse(row.prefs_json); } catch (e) {}
+  try { prefs = JSON.parse(preferences?.prefs_json ?? '{}'); } catch (e) {}
 
   const response=json({
     user: {

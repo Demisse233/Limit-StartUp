@@ -1,0 +1,6 @@
+name="local-fixture"
+compatibility_date="2026-10-01"
+[[d1_databases]]
+binding="DB"
+database_name="fixture"
+database_id="local"

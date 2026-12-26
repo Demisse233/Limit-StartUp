@@ -6,7 +6,7 @@ import { issueAppSession } from '../functions/_lib/app-session.js';
 import { onRequestGet, onRequestPost } from '../functions/api/auth/activity.js';
 
 test('authenticated devices merge progress and a fresh install restores the account snapshot', async () => {
-  const proxy = await getPlatformProxy({ configPath: 'wrangler.toml', persist: false });
+  const proxy = await getPlatformProxy({ configPath: 'scripts/fixture.toml', persist: false });
   try {
     const env = proxy.env;
     const statements = [

@@ -13,7 +13,7 @@ const pair=await crypto.subtle.generateKey({name:'RSASSA-PKCS1-v1_5',modulusLeng
 const jwk={...await crypto.subtle.exportKey('jwk',pair.publicKey),kid:'oauth-test',alg:'RS256',use:'sig'};
 const b64=o=>Buffer.from(JSON.stringify(o)).toString('base64url');
 async function fixture(t,fn){
- const proxy=await getPlatformProxy({configPath:'wrangler.toml',persist:false});
+ const proxy=await getPlatformProxy({configPath:'scripts/fixture.toml',persist:false});
  try{
   const DB=proxy.env.DB;
   let sql=SCHEMA_SQL.replace(/(email TEXT UNIQUE|password_salt TEXT|password_hash TEXT) NOT NULL/g,'$1');

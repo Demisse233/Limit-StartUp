@@ -7,8 +7,8 @@ export async function onRequestGet(context) {
   const user = await getAuthUser(request, env);
   if (!user) return err('unauthorized', '未登录', 401, env);
 
-  const row = await env.DB.prepare('SELECT prefs_json, updated_at FROM users WHERE id = ?').bind(user.id).first();
-  if (!row) return err('user_not_found', '用户不存在', 404, env);
+  const row = await (env.STARTUP_DB ?? env.DB).prepare('SELECT prefs_json, updated_at FROM user_preferences WHERE user_id = ?').bind(user.id).first();
+  if (!row) return json({prefs:{},updatedAt:0},200,env);
 
   let prefs = {};
   try { prefs = JSON.parse(row.prefs_json); } catch (e) {}
@@ -29,7 +29,7 @@ export async function onRequestPut(context) {
   if (json2.length > 64 * 1024) return err('prefs_too_large', 'prefs 过大', 413, env);
 
   const now = Date.now();
-  await env.DB.prepare('UPDATE users SET prefs_json = ?, updated_at = ? WHERE id = ?').bind(json2, now, user.id).run();
+  await (env.STARTUP_DB ?? env.DB).prepare('INSERT INTO user_preferences(prefs_json,updated_at,user_id) VALUES(?,?,?) ON CONFLICT(user_id) DO UPDATE SET prefs_json=excluded.prefs_json,updated_at=excluded.updated_at').bind(json2, now, user.id).run();
   return json({ ok: true, updatedAt: now, count: Object.keys(prefs).length }, 200, env);
 }
 

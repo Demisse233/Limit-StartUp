@@ -1,5 +1,4 @@
-// D1 数据库初始化
-// 在 wrangler 部署后, 通过 `wrangler d1 execute limit-startup-db --file=schema.sql` 执行
+// Legacy test fixture only. Production schemas live under migrations/split/.
 
 export const SCHEMA_SQL = `
 CREATE TABLE IF NOT EXISTS users (
@@ -85,11 +84,11 @@ export async function getAuthUser(request, env, acceptedClient = null) {
   if (!payload) return null;
   // 检查 jti 黑名单
   if (payload.jti) {
-    const bl = await env.DB.prepare('SELECT 1 FROM jwt_revocations WHERE jti = ?').bind(payload.jti).first();
+    const bl = await (env.PASSPORT_DB ?? env.DB).prepare('SELECT 1 FROM jwt_revocations WHERE jti = ?').bind(payload.jti).first();
     if (bl) return null;
   }
   // Resolve legacy JWT subjects only during numeric-ID migration compatibility.
-  const row=await env.DB.prepare('SELECT id,email,token_version FROM users WHERE id=? OR id=(SELECT user_id FROM account_id_aliases WHERE legacy_id=?)').bind(payload.sub,payload.sub).first();
+  const row=await (env.PASSPORT_DB ?? env.DB).prepare('SELECT id,email,token_version FROM users WHERE id=? OR id=(SELECT user_id FROM account_id_aliases WHERE legacy_id=?)').bind(payload.sub,payload.sub).first();
   if(!row || row.token_version !== (payload.tv ?? 1))return null;
   return { id: row.id, email: row.email, jti: payload.jti, authenticatedAt: Number(payload.iat)*1000 };
 }

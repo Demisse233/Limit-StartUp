@@ -65,7 +65,7 @@ test('cache failures do not bypass DNS or reject a valid domain',async()=>{
 });
 
 test('registration rejects bad addresses before storage; checks DNS only after CAPTCHA; logs no secrets',async t=>{
- const proxy=await getPlatformProxy({configPath:'wrangler.toml',persist:false});
+ const proxy=await getPlatformProxy({configPath:'scripts/fixture.toml',persist:false});
  const logs=[];t.mock.method(console,'log',message=>logs.push(JSON.parse(message)));
  try {
   const DB=proxy.env.DB;for(const sql of SCHEMA_SQL.replace(/--[^\n]*/g,'').split(';').filter(s=>s.trim()))await DB.prepare(sql).run();

@@ -4,7 +4,7 @@ import {getPlatformProxy} from 'wrangler';
 const split=s=>s.replace(/--[^\n]*/g,'').split(/;(?=\s*(?:CREATE\b|PRAGMA\b|INSERT\b|UPDATE\b|DELETE\b|DROP\b|$))/).filter(s=>s.trim());
 const files=['scripts/fixtures/passport-production-schema.sql',...['20261119-passport-identities.sql','20261120-passport-login-transactions.sql','20261120-passport-oauth.sql','20261120-passport-email-verifications.sql','20261120-passport-empty-merge.sql','20261120-passport-optional-credentials.sql'].map(n=>'migrations/'+n)];
 const groups=await Promise.all(files.map(async f=>split(await readFile(f,'utf8'))));
-const proxy=await getPlatformProxy({configPath:'wrangler.toml',persist:false});
+const proxy=await getPlatformProxy({configPath:'scripts/fixture.toml',persist:false});
 try {
  const DB=proxy.env.DB;
  for(const group of groups.slice(0,-1))await DB.batch(group.map(s=>DB.prepare(s)));

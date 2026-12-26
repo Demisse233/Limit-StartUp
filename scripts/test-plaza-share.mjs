@@ -10,7 +10,7 @@ import {onRequestPost as share} from '../functions/api/limitrss/plaza/share.js';
 import {listPlazaFeeds} from '../functions/_lib/plaza-directory.js';
 
 async function fixture(fn){
- const proxy=await getPlatformProxy({configPath:'wrangler.toml',persist:false});
+ const proxy=await getPlatformProxy({configPath:'scripts/fixture.toml',persist:false});
  try{const DB=proxy.env.DB,env={DB,JWT_SECRET:'share-test-secret'};
   for(const sql of (SCHEMA_SQL+schema).replace(/--[^\n]*/g,'').split(';').filter(s=>s.trim()))await DB.prepare(sql).run();
   const tokens={};for(const id of ['reader','other']){await DB.prepare('INSERT INTO users (id,email,nickname,password_salt,password_hash,created_at,updated_at) VALUES (?,?,?,?,?,0,0)').bind(id,id+'@example.com',id,'unused','unused').run();tokens[id]=await signJwt({sub:id,tv:1},env.JWT_SECRET);}

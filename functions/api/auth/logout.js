@@ -8,7 +8,7 @@ export const onRequestPost = accountOperation('web_session_revoked', async ({ re
   // Revoke the current browser's token only. Password and login-method
   // changes retain their separate account-wide revocation policy.
   const expiresAt = Math.floor(Date.now() / 1000) + 7 * 24 * 60 * 60;
-  await env.DB.prepare('INSERT OR IGNORE INTO jwt_revocations (jti, expires_at) VALUES (?, ?)')
+  await (env.PASSPORT_DB ?? env.DB).prepare('INSERT OR IGNORE INTO jwt_revocations (jti, expires_at) VALUES (?, ?)')
     .bind(user.jti, expiresAt).run();
   return json({ ok: true }, 200, env);
 });

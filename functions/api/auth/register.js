@@ -38,7 +38,7 @@ async function register(context) {
   }
 
   // 检查邮箱是否已注册
-  const exists = await env.DB.prepare('SELECT id FROM users WHERE email = ?').bind(email).first();
+  const exists = await (env.PASSPORT_DB ?? env.DB).prepare('SELECT id FROM users WHERE email = ?').bind(email).first();
   if (exists) return err('email_already_used', '该邮箱已注册', 400, env);
 
   // DNS checks run only after Turnstile, before hashing or creating an account.
@@ -65,7 +65,7 @@ async function register(context) {
   }
 
   // 取用户当前 token_version (V4.0.5+ 用于改密 / 登出吊销旧 token)
-  const userRow = await env.DB.prepare('SELECT token_version, id AS uid FROM users WHERE id = ?').bind(id).first();
+  const userRow = await (env.PASSPORT_DB ?? env.DB).prepare('SELECT token_version, id AS uid FROM users WHERE id = ?').bind(id).first();
   const tv = (userRow && userRow.token_version) || 1;
   const token = await signJwt({ sub: id, email, tv }, env.JWT_SECRET);
   return json({ ok: true, token, user: { id, uid: String(userRow.uid), email, nickname, avatarUrl: null } }, 200, env);

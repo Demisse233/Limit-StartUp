@@ -12,7 +12,7 @@ export default {
       if (burstOnly) return Response.json({ok:true});
       const now = Date.now(), windowMs = windowSec*1000;
       const bucket = Math.floor(now/windowMs)*windowMs;
-      const row = await env.DB.prepare(`INSERT INTO auth_rate_limits (scope_key,window_start,used,expires_at) VALUES(?,?,1,?)
+      const row = await (env.PASSPORT_DB ?? env.DB).prepare(`INSERT INTO auth_rate_limits (scope_key,window_start,used,expires_at) VALUES(?,?,1,?)
         ON CONFLICT(scope_key) DO UPDATE SET window_start=excluded.window_start,
         used=CASE WHEN auth_rate_limits.window_start=excluded.window_start THEN auth_rate_limits.used+1 ELSE 1 END,
         expires_at=excluded.expires_at
@@ -38,7 +38,7 @@ export default {
       }
       catch {console.error(JSON.stringify({module:'sponsors',event:'refresh',result:'failed',durationMs:Date.now()-started}));}
       try {
-        const result=await env.DB.prepare('DELETE FROM auth_rate_limits WHERE scope_key IN (SELECT scope_key FROM auth_rate_limits WHERE expires_at<? LIMIT 1000)').bind(Date.now()).run();
+        const result=await (env.PASSPORT_DB ?? env.DB).prepare('DELETE FROM auth_rate_limits WHERE scope_key IN (SELECT scope_key FROM auth_rate_limits WHERE expires_at<? LIMIT 1000)').bind(Date.now()).run();
         console.info(JSON.stringify({module:'auth',event:'limit_cleanup',count:result.meta.changes,durationMs:Date.now()-started}));
       } catch {console.error(JSON.stringify({module:'auth',event:'limit_cleanup',result:'failed'}));}
     })());

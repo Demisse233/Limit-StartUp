@@ -87,7 +87,7 @@ export function mergeActivity(a, b) {
 }
 
 async function storedRow(env, uid) {
-  return env.DB.prepare('SELECT revision,progress_gzip FROM limitrss_account_activity WHERE user_id=?').bind(uid).first();
+  return (env.LIMITRSS_DB ?? env.DB).prepare('SELECT revision,progress_gzip FROM limitrss_account_activity WHERE user_id=?').bind(uid).first();
 }
 
 async function decodeRow(row) {
@@ -132,9 +132,11 @@ async function sync({ request, env }) {
       return err('activity_too_large', 'Reading activity exceeds the sync limit', 413, env);
     }
     const updatedAt = Date.now();
+    if (!await (env.PASSPORT_DB ?? env.DB).prepare(activeSession).bind(sessionHash,user.id).first())
+      return err('unauthorized','Sign in required',401,env);
     const write = row
-      ? env.DB.prepare(`UPDATE limitrss_account_activity SET revision=revision+1, progress_gzip=?, updated_at=? WHERE user_id=? AND revision=? AND EXISTS (${activeSession})`).bind(compressed, updatedAt, user.id, row.revision, sessionHash, user.id)
-      : env.DB.prepare(`INSERT INTO limitrss_account_activity(user_id,revision,progress_gzip,updated_at) SELECT ?,1,?,? WHERE EXISTS (${activeSession}) ON CONFLICT(user_id) DO NOTHING`).bind(user.id, compressed, updatedAt, sessionHash, user.id);
+      ? (env.LIMITRSS_DB ?? env.DB).prepare(`UPDATE limitrss_account_activity SET revision=revision+1, progress_gzip=?, updated_at=? WHERE user_id=? AND revision=?`).bind(compressed, updatedAt, user.id, row.revision)
+      : (env.LIMITRSS_DB ?? env.DB).prepare(`INSERT INTO limitrss_account_activity(user_id,revision,progress_gzip,updated_at) SELECT ?,1,?,? WHERE 1 ON CONFLICT(user_id) DO NOTHING`).bind(user.id, compressed, updatedAt);
     if ((await write.run()).meta.changes === 1) return json({ progress }, 200, env);
   }
   return err('activity_sync_busy', 'Reading activity changed on another device', 409, env);

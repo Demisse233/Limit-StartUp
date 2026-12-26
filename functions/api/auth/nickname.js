@@ -18,7 +18,7 @@ async function onRequestPutImpl(context) {
   const nickname = String(body.nickname || '').trim();
   if (!isValidNickname(nickname)) return err('invalid_nickname', '昵称需 1-24 位, 不能全空白', 400, env);
 
-  await env.DB.prepare('UPDATE users SET nickname = ?, updated_at = ? WHERE id = ?').bind(nickname, Date.now(), user.id).run();
+  await (env.PASSPORT_DB ?? env.DB).prepare('UPDATE users SET nickname = ?, updated_at = ? WHERE id = ?').bind(nickname, Date.now(), user.id).run();
   return json({ ok: true, nickname }, 200, env);
 }
 

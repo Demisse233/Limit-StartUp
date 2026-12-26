@@ -15,10 +15,10 @@ export const onRequestPost=accountOperation('native_login',async ({request,env})
  if(!isValidEmail(email)||email.length>254||typeof password!=='string'||!password||password.length>128)return err('invalid_credentials','Incorrect email or password',401,env);
  const identity=await tokenHash('native-login:account:'+email);
  if(!(await rateLimit(env,identity,10,900)).ok)return err('rate_limited','Try again later',429,env);
- const user=await env.DB.prepare('SELECT id,email,password_salt,password_hash,nickname,avatar_b64,id AS uid FROM users WHERE email=?').bind(email).first();
+ const user=await (env.PASSPORT_DB ?? env.DB).prepare('SELECT id,email,password_salt,password_hash,nickname,avatar_b64,id AS uid FROM users WHERE email=?').bind(email).first();
  // Run the same password derivation for missing users to reduce account enumeration.
  const valid=await verifyPassword(password,user?.password_salt??'0'.repeat(32),user?.password_hash??'0'.repeat(64));
  if(!user||!valid)return err('invalid_credentials','Incorrect email or password',401,env);
- await env.DB.prepare('UPDATE users SET last_login_at=? WHERE id=?').bind(Date.now(),user.id).run();
+ await (env.PASSPORT_DB ?? env.DB).prepare('UPDATE users SET last_login_at=? WHERE id=?').bind(Date.now(),user.id).run();
  return json({ok:true,token:await issueAppSession(user,env),user:{id:user.id,uid:String(user.uid),email:user.email,nickname:user.nickname,avatarUrl:user.avatar_b64?'/api/avatar':null}},200,env);
 });

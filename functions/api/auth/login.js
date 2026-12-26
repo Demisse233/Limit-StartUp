@@ -24,16 +24,16 @@ async function login(context) {
     return err('captcha_required', '人机验证失败, 请刷新页面重试', 403, env);
   }
 
-  const user = await env.DB.prepare('SELECT id, email, password_salt, password_hash FROM users WHERE email = ?').bind(email).first();
+  const user = await (env.PASSPORT_DB ?? env.DB).prepare('SELECT id, email, password_salt, password_hash FROM users WHERE email = ?').bind(email).first();
   if (!user) return err('invalid_credentials', '邮箱或密码错误', 401, env);
 
   const ok = await verifyPassword(password, user.password_salt, user.password_hash);
   if (!ok) return err('invalid_credentials', '邮箱或密码错误', 401, env);
 
   const now = Date.now();
-  await env.DB.prepare('UPDATE users SET last_login_at = ? WHERE id = ?').bind(now, user.id).run();
+  await (env.PASSPORT_DB ?? env.DB).prepare('UPDATE users SET last_login_at = ? WHERE id = ?').bind(now, user.id).run();
 
-  const userAll = await env.DB.prepare('SELECT nickname, avatar_b64, token_version, id AS uid FROM users WHERE id = ?').bind(user.id).first();
+  const userAll = await (env.PASSPORT_DB ?? env.DB).prepare('SELECT nickname, avatar_b64, token_version, id AS uid FROM users WHERE id = ?').bind(user.id).first();
   const tv = (userAll && userAll.token_version) || 1;
   const token = await signJwt({ sub: user.id, email: user.email, tv }, env.JWT_SECRET);
   return json({

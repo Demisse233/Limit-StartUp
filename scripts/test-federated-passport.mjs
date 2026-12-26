@@ -8,7 +8,7 @@ import {verifyPassword,genSalt,hashPassword} from '../functions/_lib/crypto.js';
 import {issueAppSession} from '../functions/_lib/app-session.js';
 const identity={provider:'apple',namespace:'related',subject:'OriginalCase'};
 async function fixture(fn){
- const proxy=await getPlatformProxy({configPath:'wrangler.toml',persist:false});
+ const proxy=await getPlatformProxy({configPath:'scripts/fixture.toml',persist:false});
  try{
   const DB=proxy.env.DB;
   const schema=SCHEMA_SQL.replace(/(email TEXT UNIQUE|password_salt TEXT|password_hash TEXT) NOT NULL/g,'$1');

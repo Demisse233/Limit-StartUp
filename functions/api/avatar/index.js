@@ -30,7 +30,7 @@ export async function onRequestGet(context) {
   }
   if (!user) return err('unauthorized', '未登录', 401, env);
 
-  const row = await env.DB.prepare('SELECT avatar_b64, avatar_content_type FROM users WHERE id = ?').bind(user.id).first();
+  const row = await (env.PASSPORT_DB ?? env.DB).prepare('SELECT avatar_b64, avatar_content_type FROM users WHERE id = ?').bind(user.id).first();
   if (!row || !row.avatar_b64) return err('no_avatar', '未设置头像', 404, env);
 
   const bytes = base64ToBytes(row.avatar_b64);
@@ -61,7 +61,7 @@ async function onRequestPostImpl(context) {
   if (!ALLOWED_TYPES.includes(contentType)) return err('invalid_type', '仅支持 PNG / JPEG / WebP', 415, env);
   if (b64.length > MAX_B64_LEN) return err('file_too_large', '头像过大, 请压缩到 200KB 以下', 413, env);
 
-  await env.DB.prepare('UPDATE users SET avatar_b64 = ?, avatar_content_type = ?, avatar_size = ?, updated_at = ? WHERE id = ?')
+  await (env.PASSPORT_DB ?? env.DB).prepare('UPDATE users SET avatar_b64 = ?, avatar_content_type = ?, avatar_size = ?, updated_at = ? WHERE id = ?')
     .bind(b64, contentType, Math.floor(b64.length * 3 / 4), Date.now(), user.id).run();
 
   return json({ ok: true, avatarUrl: '/api/avatar', size: Math.floor(b64.length * 3 / 4) }, 200, env);
@@ -73,7 +73,7 @@ async function onRequestDeleteImpl(context) {
   const user = await getAuthUser(request, env, 'limitrss');
   if (!user) return err('unauthorized', '未登录', 401, env);
 
-  await env.DB.prepare('UPDATE users SET avatar_b64 = NULL, avatar_content_type = NULL, avatar_size = NULL, updated_at = ? WHERE id = ?')
+  await (env.PASSPORT_DB ?? env.DB).prepare('UPDATE users SET avatar_b64 = NULL, avatar_content_type = NULL, avatar_size = NULL, updated_at = ? WHERE id = ?')
     .bind(Date.now(), user.id).run();
   return json({ ok: true }, 200, env);
 }

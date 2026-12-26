@@ -20,7 +20,7 @@ export async function webShare({request,env},testing=false){
  const finish=(data,status)=>{console.log(JSON.stringify({module:'plaza',event:testing?'web_test_result':'web_share_result',status,count:data.results?.length??0,durationMs:Date.now()-started}));return respond(data,status);};
  try{
   const user=await getAuthUser(request,env);
-  if(!user||!await env.DB.prepare('SELECT id FROM users WHERE id=?').bind(user.id).first())return finish({error:'unauthorized'},401);
+  if(!user||!await (env.PASSPORT_DB ?? env.DB).prepare('SELECT id FROM users WHERE id=?').bind(user.id).first())return finish({error:'unauthorized'},401);
   if(!await quota(request,env,testing?'web_share_test':'web_share_resolve',testing?15:30,testing?150:300))return finish({error:'rate_limited'},429);
   const input=await readSmallJson(request);
   if(!Array.isArray(input?.feeds)||!input.feeds.length||input.feeds.length>10)return finish({error:'invalid_batch'},400);
@@ -28,7 +28,7 @@ export async function webShare({request,env},testing=false){
   await Promise.all(Array.from({length:Math.min(3,input.feeds.length)},async()=>{
    while(next<input.feeds.length){const index=next++;try{
     const item=input.feeds[index],url=feedUrl(item?.url),manual=manualMetadata(item);
-    const existing=await env.DB.prepare('SELECT id FROM plaza_feeds WHERE url=?').bind(url).first();
+    const existing=await (env.LIMITRSS_DB ?? env.DB).prepare('SELECT id FROM plaza_feeds WHERE url=?').bind(url).first();
     if(existing){resolved[index]={status:'duplicate'};continue;}
     if(testing){
      const result=await inspect(item,url);

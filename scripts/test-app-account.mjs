@@ -28,7 +28,7 @@ import {schema} from '../functions/_lib/plaza.js';
 import {issueAppSession} from '../functions/_lib/app-session.js';
 import {onRequestGet as listFeeds} from '../functions/api/limitrss/plaza/index.js';
 for(const scope of ['passport','application'])test(`actual D1 deletion scope ${scope} preserves the correct boundaries`,async()=>{
- const proxy=await getPlatformProxy({configPath:'wrangler.toml',persist:false});
+ const proxy=await getPlatformProxy({configPath:'scripts/fixture.toml',persist:false});
  try{
   const DB=proxy.env.DB;
   const migration=await readFile(new URL('../migrations/20261029-app-sessions.sql',import.meta.url),'utf8');
@@ -59,7 +59,7 @@ for(const scope of ['passport','application'])test(`actual D1 deletion scope ${s
 });
 import {onRequestPost as nativeLogin} from '../functions/api/auth/app-login.js';
 test('native password-only login issues an application-scoped session and still rejects invalid passwords',async()=>{
- const proxy=await getPlatformProxy({configPath:'wrangler.toml',persist:false});
+ const proxy=await getPlatformProxy({configPath:'scripts/fixture.toml',persist:false});
  try{
   const DB=proxy.env.DB;const migration=await readFile(new URL('../migrations/20261029-app-sessions.sql',import.meta.url),'utf8');
   for(const sql of (SCHEMA_SQL+migration).replace(/--[^\n]*/g,'').split(';').filter(s=>s.trim()))await DB.prepare(sql).run();

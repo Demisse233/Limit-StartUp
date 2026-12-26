@@ -14,7 +14,7 @@ import {onRequestPost as interaction} from '../functions/api/limitrss/plaza/[id]
 import checker from '../workers/plaza-checker/index.js';
 import publicWorker from '../workers/plaza-api/index.js';
 async function fixture(fn){
- const proxy=await getPlatformProxy({configPath:'wrangler.toml',persist:false});
+ const proxy=await getPlatformProxy({configPath:'scripts/fixture.toml',persist:false});
  try {
   const DB=proxy.env.DB,env={DB,JWT_SECRET:'local-test-secret-for-plaza-manager'};
   await attachAuthGuard(env);

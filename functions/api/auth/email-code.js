@@ -17,7 +17,7 @@ async function send(context) {
     });
     return err('email_service_unavailable',verificationMessage('email_service_unavailable',request),503,env);
   }
-  if(await env.DB.prepare('SELECT id FROM users WHERE email=?').bind(email).first())return err('email_already_used',registrationLanguage(request)==='en'?'This email is already registered. Sign in instead.':'该邮箱已注册，请使用已有账号登录。',400,env);
+  if(await (env.PASSPORT_DB ?? env.DB).prepare('SELECT id FROM users WHERE email=?').bind(email).first())return err('email_already_used',registrationLanguage(request)==='en'?'This email is already registered. Sign in instead.':'该邮箱已注册，请使用已有账号登录。',400,env);
   const domain=await checkEmailDomain(screen.domain);
   if(!domain.ok)return err(domain.code,emailCheckMessage(domain.code,request),domain.code==='email_check_unavailable'?503:400,env);
   const now=Date.now(),claimed=await claimChallenge(env,email,now);
@@ -42,13 +42,13 @@ async function send(context) {
     }
     const delivery=await sendRegistrationEmail(env,email,claimed,registrationLanguage(request));
     if(!delivery.ok)return err(delivery.code,verificationMessage(delivery.code,request),503,env);
-    const stored=await env.DB.prepare('UPDATE registration_email_challenges SET sent=1 WHERE email_key=? AND challenge_id=? AND sent=0').bind(claimed.key,claimed.id).run();
+    const stored=await (env.PASSPORT_DB ?? env.DB).prepare('UPDATE registration_email_challenges SET sent=1 WHERE email_key=? AND challenge_id=? AND sent=0').bind(claimed.key,claimed.id).run();
     if(stored.meta.changes!==1)throw new Error('challenge_changed');
     active=true;
     // Bound cleanup work; no scheduled job or per-request full-table scan.
-    const cleanup=env.DB.batch([
-      env.DB.prepare('DELETE FROM registration_email_challenges WHERE email_key IN (SELECT email_key FROM registration_email_challenges WHERE expires_at<? LIMIT 100)').bind(now-86400000),
-      env.DB.prepare('DELETE FROM registration_email_budgets WHERE scope_key IN (SELECT scope_key FROM registration_email_budgets WHERE window_start<? LIMIT 100)').bind(now-86400000),
+    const cleanup=(env.PASSPORT_DB ?? env.DB).batch([
+      (env.PASSPORT_DB ?? env.DB).prepare('DELETE FROM registration_email_challenges WHERE email_key IN (SELECT email_key FROM registration_email_challenges WHERE expires_at<? LIMIT 100)').bind(now-86400000),
+      (env.PASSPORT_DB ?? env.DB).prepare('DELETE FROM registration_email_budgets WHERE scope_key IN (SELECT scope_key FROM registration_email_budgets WHERE window_start<? LIMIT 100)').bind(now-86400000),
     ]);
     const cleanupResult=cleanup.catch(()=>verificationLog('registration_email_cleanup','unavailable',now));
     if(context.waitUntil)context.waitUntil(cleanupResult);else await cleanupResult;

@@ -8,7 +8,7 @@ import {issueAppSession,appSessionUser} from '../functions/_lib/app-session.js';
 import {verifyPassword} from '../functions/_lib/crypto.js';
 import {onRequestPost as update} from '../functions/api/auth/email-credentials.js';
 import {validateRegistrationCode} from '../functions/_lib/registration-email.js';
-async function fixture(t,fn){const proxy=await getPlatformProxy({configPath:'wrangler.toml',persist:false});try{
+async function fixture(t,fn){const proxy=await getPlatformProxy({configPath:'scripts/fixture.toml',persist:false});try{
  const DB=proxy.env.DB;let schema=SCHEMA_SQL.replace(/(email TEXT UNIQUE|password_salt TEXT|password_hash TEXT) NOT NULL/g,'$1');
  for(const file of ['20261029-app-sessions.sql','20261120-passport-email-verifications.sql'])schema+='\n'+await readFile(new URL('../migrations/'+file,import.meta.url),'utf8');
  for(const sql of schema.replace(/--[^\n]*/g,'').split(';').filter(s=>s.trim()))await DB.prepare(sql).run();

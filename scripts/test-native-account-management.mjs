@@ -15,7 +15,7 @@ import {onRequestPost as upload} from '../functions/api/limitrss/plaza/index.js'
 import {listMyShares,deleteMyShare} from '../functions/_lib/plaza-my-shares.js';
 
 test('native account management shares web identity, verifies passwords and counts only original contributions',async()=>{
- const proxy=await getPlatformProxy({configPath:'wrangler.toml',persist:false});
+ const proxy=await getPlatformProxy({configPath:'scripts/fixture.toml',persist:false});
  try {
  const DB=proxy.env.DB,env={DB,JWT_SECRET:'local-tests-only'};
   await attachAuthGuard(env);

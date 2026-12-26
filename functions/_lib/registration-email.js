@@ -66,7 +66,7 @@ export function resendConfigured(env) {
 export async function reserveEmailBudget(env,scope,limit,windowMs,now=Date.now()) {
   const bucket = Math.floor(now/windowMs)*windowMs;
   const key = await verificationHash(env, 'budget:'+scope);
-  const row = await env.DB.prepare(`INSERT INTO registration_email_budgets(scope_key,window_start,used) VALUES(?,?,1)
+  const row = await (env.PASSPORT_DB ?? env.DB).prepare(`INSERT INTO registration_email_budgets(scope_key,window_start,used) VALUES(?,?,1)
     ON CONFLICT(scope_key) DO UPDATE SET window_start=excluded.window_start,
     used=CASE WHEN registration_email_budgets.window_start=excluded.window_start THEN registration_email_budgets.used+1 ELSE 1 END
     WHERE registration_email_budgets.window_start<>excluded.window_start OR registration_email_budgets.used<? RETURNING used`)
@@ -76,10 +76,10 @@ export async function reserveEmailBudget(env,scope,limit,windowMs,now=Date.now()
 
 export async function claimChallenge(env,email,now=Date.now()) {
   const key = await emailKey(env,email);
-  const previous = await env.DB.prepare('SELECT * FROM registration_email_challenges WHERE email_key=?').bind(key).first();
+  const previous = await (env.PASSPORT_DB ?? env.DB).prepare('SELECT * FROM registration_email_challenges WHERE email_key=?').bind(key).first();
   const id = crypto.randomUUID(), code = generateCode();
   const digest = await verificationHash(env, `${key}:${id}:${code}`);
-  const row = await env.DB.prepare(`INSERT INTO registration_email_challenges
+  const row = await (env.PASSPORT_DB ?? env.DB).prepare(`INSERT INTO registration_email_challenges
     (email_key,challenge_id,code_hash,created_at,expires_at,next_send_at,attempts,sent) VALUES(?,?,?,?,?,?,0,0)
     ON CONFLICT(email_key) DO UPDATE SET challenge_id=excluded.challenge_id,code_hash=excluded.code_hash,
     created_at=excluded.created_at,expires_at=excluded.expires_at,next_send_at=excluded.next_send_at,attempts=0,sent=0
@@ -92,10 +92,10 @@ export async function claimChallenge(env,email,now=Date.now()) {
 export async function rollbackChallenge(env,challenge) {
   const old=challenge.previous;
   if(old) {
-    await env.DB.prepare(`UPDATE registration_email_challenges SET challenge_id=?,code_hash=?,created_at=?,expires_at=?,next_send_at=?,attempts=?,sent=? WHERE email_key=? AND challenge_id=?`)
+    await (env.PASSPORT_DB ?? env.DB).prepare(`UPDATE registration_email_challenges SET challenge_id=?,code_hash=?,created_at=?,expires_at=?,next_send_at=?,attempts=?,sent=? WHERE email_key=? AND challenge_id=?`)
       .bind(old.challenge_id,old.code_hash,old.created_at,old.expires_at,old.next_send_at,old.attempts,old.sent,challenge.key,challenge.id).run();
   } else {
-    await env.DB.prepare('DELETE FROM registration_email_challenges WHERE email_key=? AND challenge_id=?').bind(challenge.key,challenge.id).run();
+    await (env.PASSPORT_DB ?? env.DB).prepare('DELETE FROM registration_email_challenges WHERE email_key=? AND challenge_id=?').bind(challenge.key,challenge.id).run();
   }
 }
 
@@ -142,10 +142,10 @@ export async function sendRegistrationEmail(env,email,challenge,language,purpose
 export async function validateRegistrationCode(env,email,code,now=Date.now()) {
   if(typeof code!=='string'||!/^\d{6}$/.test(code))return {ok:false,code:'verification_required'};
   const key=await emailKey(env,email);
-  const row=await env.DB.prepare(`UPDATE registration_email_challenges SET attempts=attempts+1
+  const row=await (env.PASSPORT_DB ?? env.DB).prepare(`UPDATE registration_email_challenges SET attempts=attempts+1
     WHERE email_key=? AND sent=1 AND expires_at>? AND attempts<? RETURNING *`).bind(key,now,MAX_ATTEMPTS).first();
   if(!row) {
-    const current=await env.DB.prepare('SELECT attempts,expires_at,sent FROM registration_email_challenges WHERE email_key=?').bind(key).first();
+    const current=await (env.PASSPORT_DB ?? env.DB).prepare('SELECT attempts,expires_at,sent FROM registration_email_challenges WHERE email_key=?').bind(key).first();
     return {ok:false,code:current?.attempts>=MAX_ATTEMPTS && current?.sent===1 && current.expires_at>now?'verification_attempts_exceeded':'verification_expired'};
   }
   const digest=await verificationHash(env,`${key}:${row.challenge_id}:${code}`);
@@ -157,11 +157,11 @@ export async function validateRegistrationCode(env,email,code,now=Date.now()) {
 export async function insertVerifiedAccount(env,challenge,user,now=Date.now()) {
   const predicate='email_key=? AND challenge_id=? AND code_hash=? AND sent=1 AND attempts<=5 AND expires_at>?';
   const params=[challenge.key,challenge.id,challenge.digest,now];
-  const results=await env.DB.batch([
-    env.DB.prepare(`INSERT INTO users (id,email,password_salt,password_hash,nickname,prefs_json,created_at,updated_at,last_login_at)
-      SELECT ?,?,?,?,?,'{}',?,?,? FROM registration_email_challenges WHERE ${predicate}`)
+  const results=await (env.PASSPORT_DB ?? env.DB).batch([
+    (env.PASSPORT_DB ?? env.DB).prepare(`INSERT INTO users (id,email,password_salt,password_hash,nickname,created_at,updated_at,last_login_at)
+      SELECT ?,?,?,?,?,?,?,? FROM registration_email_challenges WHERE ${predicate}`)
       .bind(user.id,user.email,user.salt,user.passwordHash,user.nickname,now,now,now,...params),
-    env.DB.prepare(`UPDATE registration_email_challenges SET sent=2 WHERE ${predicate} AND EXISTS(SELECT 1 FROM users WHERE id=?)`)
+    (env.PASSPORT_DB ?? env.DB).prepare(`UPDATE registration_email_challenges SET sent=2 WHERE ${predicate} AND EXISTS(SELECT 1 FROM users WHERE id=?)`)
       .bind(...params,user.id),
   ]);
   return results[0].meta.changes===1;

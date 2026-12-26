@@ -1,3 +1,4 @@
+-- Historical single-store fixture only. For a new environment use migrations/split/.
 -- D1 数据库初始化
 -- 部署后执行: wrangler d1 execute limit-startup-db --file=schema.sql
 

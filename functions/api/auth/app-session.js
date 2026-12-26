@@ -11,6 +11,6 @@ export const onRequestPost=accountOperation('app_session_created',async ({reques
 export const onRequestDelete=accountOperation('app_session_revoked',async ({request,env})=>{
  const user=await getAuthUser(request,env,'limitrss');
  if(!user||!user.appSession)return err('unauthorized','Sign in required',401,env);
- await env.DB.prepare('DELETE FROM app_sessions WHERE token_hash=?').bind(await tokenHash(request.headers.get('authorization').slice(7))).run();
+ await (env.PASSPORT_DB ?? env.DB).prepare('DELETE FROM app_sessions WHERE token_hash=?').bind(await tokenHash(request.headers.get('authorization').slice(7))).run();
  return json({ok:true},200,env);
 });

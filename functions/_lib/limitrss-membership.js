@@ -167,7 +167,7 @@ export async function publicPremiumUsers(env, userIds) {
   const started = Date.now();
   try {
     const now = Date.now();
-    const {results} = await env.DB.prepare(
+    const {results} = await (env.LIMITRSS_DB ?? env.DB).prepare(
       `SELECT DISTINCT user_id FROM limitrss_member_purchases
        WHERE user_id IN (${ids.map(() => '?').join(',')})
          AND environment = 'Production' AND revoked = 0
@@ -187,14 +187,14 @@ export function allowsPurchase(current, requestedPlan) {
 }
 
 async function tokenFor(env, userId) {
-  await env.DB.prepare('INSERT OR IGNORE INTO limitrss_member_accounts(user_id,app_account_token,created_at) VALUES(?,?,?)')
+  await (env.LIMITRSS_DB ?? env.DB).prepare('INSERT OR IGNORE INTO limitrss_member_accounts(user_id,app_account_token,created_at) VALUES(?,?,?)')
     .bind(userId,crypto.randomUUID(),Date.now()).run();
-  return (await env.DB.prepare('SELECT app_account_token FROM limitrss_member_accounts WHERE user_id=?').bind(userId).first()).app_account_token;
+  return (await (env.LIMITRSS_DB ?? env.DB).prepare('SELECT app_account_token FROM limitrss_member_accounts WHERE user_id=?').bind(userId).first()).app_account_token;
 }
 
 async function storePurchase(env, record, userId) {
   // Conditional upsert cannot transfer an existing subscription to another UID.
-  await env.DB.prepare(`INSERT INTO limitrss_member_purchases
+  await (env.LIMITRSS_DB ?? env.DB).prepare(`INSERT INTO limitrss_member_purchases
     (environment,original_id,user_id,transaction_id,product_id,plan,expires_at,revoked,checked_at)
     VALUES(?,?,?,?,?,?,?,?,?) ON CONFLICT(provider,environment,original_id) DO UPDATE SET
     transaction_id=excluded.transaction_id,product_id=excluded.product_id,plan=excluded.plan,
@@ -207,7 +207,7 @@ async function storePurchase(env, record, userId) {
 }
 
 function purchaseOwner(env, environment, originalId) {
-  return env.DB.prepare("SELECT user_id FROM limitrss_member_purchases WHERE provider='apple' AND environment=? AND original_id=?")
+  return (env.LIMITRSS_DB ?? env.DB).prepare("SELECT user_id FROM limitrss_member_purchases WHERE provider='apple' AND environment=? AND original_id=?")
     .bind(environment,originalId).first();
 }
 
@@ -234,19 +234,19 @@ async function purchases(env, userId) {
   // Production and sandbox identities are never aggregated together.
   const environment = purchaseEnvironment(env);
   if (!environment) return [];
-  const {results} = await env.DB.prepare('SELECT * FROM limitrss_member_purchases WHERE user_id=? AND environment=? LIMIT 16')
+  const {results} = await (env.LIMITRSS_DB ?? env.DB).prepare('SELECT * FROM limitrss_member_purchases WHERE user_id=? AND environment=? LIMIT 16')
     .bind(userId,environment).all();
   return results;
 }
 
 async function budget(env, scope, limit) {
   const now = Date.now();
-  await env.DB.prepare(`INSERT INTO limitrss_member_budgets(scope,window_start,count) VALUES(?,?,1)
+  await (env.LIMITRSS_DB ?? env.DB).prepare(`INSERT INTO limitrss_member_budgets(scope,window_start,count) VALUES(?,?,1)
     ON CONFLICT(scope) DO UPDATE SET
     count=CASE WHEN window_start<? THEN 1 ELSE count+1 END,
     window_start=CASE WHEN window_start<? THEN excluded.window_start ELSE window_start END`)
     .bind(scope,now,now-60000,now-60000).run();
-  const row = await env.DB.prepare('SELECT count FROM limitrss_member_budgets WHERE scope=?').bind(scope).first();
+  const row = await (env.LIMITRSS_DB ?? env.DB).prepare('SELECT count FROM limitrss_member_budgets WHERE scope=?').bind(scope).first();
   if (row.count > limit) fail('rate_limited',429);
 }
 
@@ -276,9 +276,9 @@ async function readEntitlement(env,userId) {
 // with production, but uses a separate binding for every sandbox write.
 function sandboxStore(primary) {
   const DB = primary.LIMITRSS_IAP_SANDBOX_DB;
-  if (primary.LIMITRSS_IAP_SANDBOX_ENABLED !== 'true' || !DB || DB === primary.DB ||
+  if (primary.LIMITRSS_IAP_SANDBOX_ENABLED !== 'true' || !DB || DB === (primary.LIMITRSS_DB ?? primary.DB) ||
       purchaseEnvironment(primary) !== 'Production') return null;
-  return {...primary, DB, APPLE_IAP_ENVIRONMENT:'Sandbox',
+  return {...primary, LIMITRSS_DB:DB, APPLE_IAP_ENVIRONMENT:'Sandbox',
     APPLE_IAP_ALLOW_SANDBOX:'true', LIMITRSS_IAP_ENABLED:'true'};
 }
 
@@ -354,7 +354,7 @@ export const membershipEndpoint = (operation,sandbox = false) => accountOperatio
       if (owner?.user_id != null) {
         const checkedAt = Date.now();
         const record = await resolveApplePurchase(env,environment,tx.transactionId);
-        const account = await env.DB.prepare('SELECT app_account_token FROM limitrss_member_accounts WHERE user_id=?').bind(owner.user_id).first();
+        const account = await (env.LIMITRSS_DB ?? env.DB).prepare('SELECT app_account_token FROM limitrss_member_accounts WHERE user_id=?').bind(owner.user_id).first();
         if (record.originalId !== tx.originalTransactionId ||
             (record.token != null && record.token !== account?.app_account_token)) fail('account_conflict',409);
         await storePurchase(env,{...record,checkedAt},owner.user_id);

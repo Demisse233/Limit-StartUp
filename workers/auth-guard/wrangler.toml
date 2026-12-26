@@ -14,9 +14,9 @@ name = "CONFIG_BURST"
 namespace_id = "2002"
 simple = { limit = 180, period = 60 }
 [[d1_databases]]
-binding = "DB"
-database_name = "limit-startup-db"
-database_id = "de871d75-01ee-4fbc-a7af-62fddb23e6ff"
+binding = "PASSPORT_DB"
+database_name = "limit-passport-db"
+database_id = "f4969944-f001-419b-a318-f26067c5c4dc"
 [[kv_namespaces]]
 binding = "RL"
 id = "6c19b13174d24705a21ac436c1ccc4cd"
